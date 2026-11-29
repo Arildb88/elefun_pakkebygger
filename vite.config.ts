@@ -1,5 +1,5 @@
 import vinext from "vinext";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { sites } from "./build/sites-vite-plugin";
@@ -8,6 +8,38 @@ const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
 
 const { d1, r2 } = hostingConfig;
+
+/**
+ * Workaround for vinext 1.0.0-beta.5 + Rolldown 1.0.1 production builds.
+ * vinext's <Link> loads helper modules with `import("./navigation.js")` etc., keeps the
+ * module object and reads its exports later. Rolldown's tree-shaking misses those reads
+ * and drops the exports, so every client-side link click throws "… is not a function"
+ * (dev mode is unbundled and unaffected). Static namespace imports keep all exports.
+ * These modules are small and mostly already in the page bundle.
+ * Remove once vinext/Rolldown is upgraded and links work in `pnpm start` without it.
+ */
+function keepVinextNavigationExports(): Plugin {
+  // Relative imports only; "next/router" (Pages Router) is left lazy.
+  const dynamicImport = /\bimport\(\s*"(\.{1,2}\/[^"]+)"\s*\)/g;
+  return {
+    name: "keep-vinext-navigation-exports",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/[\\/]vinext[\\/]dist[\\/]shims[\\/]link\.js$/.test(id.split("?")[0])) return null;
+      const specifiers = [...new Set([...code.matchAll(dynamicImport)].map(m => m[1]))];
+      if (!specifiers.includes("./navigation.js")) {
+        this.warn("vinext link.js changed; navigation export workaround not applied");
+        return null;
+      }
+      const name = (spec: string) => `__vinextLinkDep${specifiers.indexOf(spec)}`;
+      const imports = specifiers.map(spec => `import * as ${name(spec)} from "${spec}";`).join("\n");
+      return {
+        code: `${imports}\n${code.replace(dynamicImport, (_, spec: string) => `Promise.resolve(${name(spec)})`)}`,
+        map: null,
+      };
+    },
+  };
+}
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
@@ -56,6 +88,7 @@ export default defineConfig(async () => {
       ...(isCodexSeatbeltSandbox ? { watch: { useFsEvents: false, usePolling: true } } : {}),
     },
     plugins: [
+      keepVinextNavigationExports(),
       vinext(),
       sites({ mockAuth: !managedLinux }),
       cloudflare({
