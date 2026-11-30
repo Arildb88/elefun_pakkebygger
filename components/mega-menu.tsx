@@ -57,14 +57,14 @@ export default function MegaMenu({categories}:{categories:MenuCategory[]}){
       {overflow.left&&<button type="button" className="mega-scroll mega-scroll-left" aria-label="Bla til forrige kategorier" tabIndex={-1} onClick={()=>scrollBar(-1)}><ChevronLeft size={18} aria-hidden/></button>}
       <ul ref={listRef}>
         {categories.map(c=>{
-          const current=c.slug==="pakkebygger"?path==="/":path===c.href;
+          const current=c.href==="/" ? path==="/" : path===c.href||path.startsWith(c.href+"/");
           const expanded=c.slug===openId;
           return <li key={c.slug}>
-            <button type="button" data-cat={c.slug} aria-expanded={expanded} aria-controls={expanded?panelId:undefined}
-              data-current={current?"":undefined}
+            <Link className="mega-category-link" href={c.href} aria-current={current?"page":undefined} onClick={()=>setOpenId(null)}>{c.name}</Link>
+            <button type="button" data-cat={c.slug} aria-label={`Åpne meny for ${c.name}`} aria-expanded={expanded} aria-controls={expanded?panelId:undefined}
               onPointerEnter={e=>{if(e.pointerType==="mouse") schedule(c.slug,openId===null?OPEN_DELAY:0);}}
               onClick={()=>{cancel();setOpenId(expanded?null:c.slug);}}>
-              {c.name}<ChevronDown size={14} aria-hidden/>
+              <ChevronDown size={14} aria-hidden/>
             </button>
           </li>;
         })}
@@ -76,7 +76,7 @@ export default function MegaMenu({categories}:{categories:MenuCategory[]}){
       <div className="mega-inner">
         <div className="mega-grid">
           {open.columns.map(col=><section key={col.title} className="mega-col">
-            <h3><Link href={`/kategori/${open.slug}/gruppe/${menuGroupSlug(col.title)}`} onClick={()=>setOpenId(null)}><CategoryIcon name={col.icon} size={18}/><span>{col.title}</span></Link></h3>
+            <h3><Link href={`${open.href}?gruppe=${menuGroupSlug(col.title)}`} onClick={()=>setOpenId(null)}><CategoryIcon name={col.icon} size={18}/><span>{col.title}</span></Link></h3>
             <ul>{col.links.map(l=><li key={l.href}><Link href={l.href} onClick={()=>setOpenId(null)}>{l.name}</Link></li>)}</ul>
           </section>)}
         </div>
