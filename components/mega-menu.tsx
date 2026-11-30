@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronLeft, ChevronRight, CircleArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleArrowRight } from "lucide-react";
 import { menuGroupSlug, type MenuCategory } from "@/lib/site-menu";
 import { CategoryIcon } from "./category-icons";
 
@@ -59,7 +59,7 @@ export default function MegaMenu({categories}:{categories:MenuCategory[]}){
         {categories.map(c=>{
           const current=c.href==="/" ? path==="/" : path===c.href||path.startsWith(c.href+"/");
           const expanded=c.slug===openId;
-          return <li key={c.slug} onPointerEnter={e=>{if(e.pointerType==="mouse") schedule(c.slug,openId===null?OPEN_DELAY:0);}} onFocusCapture={()=>schedule(c.slug,0)}>
+          return <li key={c.slug} data-expanded={expanded||undefined} onPointerEnter={e=>{if(e.pointerType==="mouse") schedule(c.slug,openId===null?OPEN_DELAY:0);}} onFocusCapture={()=>schedule(c.slug,0)}>
             <Link className="mega-category-link" href={c.href} aria-current={current?"page":undefined} onClick={()=>setOpenId(null)}>{c.name}</Link>
             <button type="button" data-cat={c.slug} aria-label={`Åpne meny for ${c.name}`} aria-expanded={expanded} aria-controls={expanded?panelId:undefined}
               onClick={()=>{cancel();setOpenId(expanded?null:c.slug);}}>
