@@ -6,10 +6,12 @@ import { CategoryIcon } from "@/components/category-icons";
 
 export const dynamic="force-dynamic";
 
-type Params={params:Promise<{slug:string}>;searchParams:Promise<{gruppe?:string;underkategori?:string}>};
+type Params={params:Promise<{slug:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>};
 
 export default async function CategoryPage({params,searchParams}:Params){
-  const [{slug},{gruppe,underkategori}]=await Promise.all([params,searchParams]);
+  const [{slug},query]=await Promise.all([params,searchParams]);
+  const gruppe=typeof query.gruppe==="string"?query.gruppe:undefined;
+  const underkategori=typeof query.underkategori==="string"?query.underkategori:undefined;
   const category=siteMenu().find(item=>item.slug===slug);
   if(!category||category.slug==="pakkebygger") notFound();
 
