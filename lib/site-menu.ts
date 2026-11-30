@@ -30,7 +30,7 @@ const menu:MenuCategory[]=[
     ["Batteri & ladere","battery-full",["Batterier","2S","3S","4S","5S og større","Ladere"]],
     ["Motor & drivverk","gear",["Elektromotorer","Børsteløse motorer","Servoer","Fartskontrollere"]],
     ["Radioutstyr","walkie-talkie",["Sendere","Mottakere","Antenner"]],
-    ["Kamera og FPV-utstyr","camera-security",["FPV-kamera","Videobriller","Vide sendere og mottakere"]],
+    ["Kamera og FPV-utstyr","camera-security",["FPV-kamera","Videobriller","Videosendere og mottakere"]],
     ["Verktøy og reservedeler","screwdriver-wrench",["Reservedeler","Verktøy","Kontakter og kabler"]],
   ]),
   category("3d-print-maker","3D-print & maker",[
