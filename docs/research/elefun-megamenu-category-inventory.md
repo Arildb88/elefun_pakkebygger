@@ -7,7 +7,7 @@ Gjennomgått 30. november 2026
 
 Elefun har mange produktkategorier og flere nivåer med underkategorier. Denne oversikten samler dem i færre foreslåtte overkategorier, slik at hovedmenyen kan vise noen få valg om gangen. Navnene på Elefuns eksisterende kategorier er beholdt så langt det er mulig. Overkategoriene under er et forslag til gruppering, ikke kategorier som allerede finnes på Elefun.
 
-Forslaget er inspirert av Kompletts bruk av et begrenset antall tydelige hovedvalg, der kunden går videre til mer spesifikke kategorier etter å ha valgt et område. I en eventuell megameny kan underkategoriene deles i kolonner og først vises når brukeren åpner en overkategori.
+Forslaget er inspirert av Kompletts bruk av et begrenset antall tydelige hovedvalg, der kunden går videre til mer spesifikke kategorier etter å ha valgt et område. I en eventuell megameny kan underkategoriene deles i kolonner og først vises når brukeren åpner en overkategori.\n\nElefuns eksisterende navigasjon har 21 primære menypunkter: 20 produktområder og Gavekort. De er alle fordelt i tabellen nedenfor. Underkategoriene er samlet og forenklet for å gjøre strukturen lesbar; merke-, modell-, størrelses- og spesifikasjonsfiltre er ikke listet som egne menyvalg.
 
 ## Forslag til overkategorier
 
@@ -32,7 +32,7 @@ Forslaget er inspirert av Kompletts bruk av et begrenset antall tydelige hovedva
 
 ## Kategorioversikt fra Elefuns meny
 
-Listen nedenfor viser Elefuns kategorier og synlige underkategorier gruppert etter forslaget over. Produktfiltre som merker, størrelser, battericeller og modellserier er ikke tatt med som egne menyvalg.
+Listen nedenfor viser alle de primære menypunktene fra Elefuns navigasjon, gruppert etter forslaget over. Under hver kategori er de synlige produktområdene samlet på et nivå som egner seg til menyplanlegging; lange lister med merker, modellserier og tekniske produktfiltre er ikke tatt med.
 
 ### 1. Biler og bilbane
 
