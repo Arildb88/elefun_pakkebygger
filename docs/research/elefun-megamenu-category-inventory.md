@@ -7,7 +7,9 @@ Gjennomgått 30. november 2026
 
 Elefun har mange produktkategorier og flere nivåer med underkategorier. Denne oversikten samler dem i færre foreslåtte overkategorier, slik at hovedmenyen kan vise noen få valg om gangen. Navnene på Elefuns eksisterende kategorier er beholdt så langt det er mulig. Overkategoriene under er et forslag til gruppering, ikke kategorier som allerede finnes på Elefun.
 
-Forslaget er inspirert av Kompletts bruk av et begrenset antall tydelige hovedvalg, der kunden går videre til mer spesifikke kategorier etter å ha valgt et område. I en eventuell megameny kan underkategoriene deles i kolonner og først vises når brukeren åpner en overkategori.\n\nElefuns eksisterende navigasjon har 21 primære menypunkter: 20 produktområder og Gavekort. De er alle fordelt i tabellen nedenfor. Underkategoriene er samlet og forenklet for å gjøre strukturen lesbar; merke-, modell-, størrelses- og spesifikasjonsfiltre er ikke listet som egne menyvalg.
+Forslaget er inspirert av Kompletts bruk av et begrenset antall tydelige hovedvalg, der kunden går videre til mer spesifikke kategorier etter å ha valgt et område. I en eventuell megameny kan underkategoriene deles i kolonner og først vises når brukeren åpner en overkategori.
+
+Elefuns eksisterende navigasjon har 21 primære menypunkter: 20 produktområder og Gavekort. De er alle fordelt i tabellen nedenfor. Underkategoriene er samlet og forenklet for å gjøre strukturen lesbar; merke-, modell-, størrelses- og spesifikasjonsfiltre er ikke listet som egne menyvalg.
 
 ## Forslag til overkategorier
 
