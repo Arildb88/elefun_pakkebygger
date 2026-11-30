@@ -59,10 +59,9 @@ export default function MegaMenu({categories}:{categories:MenuCategory[]}){
         {categories.map(c=>{
           const current=c.href==="/" ? path==="/" : path===c.href||path.startsWith(c.href+"/");
           const expanded=c.slug===openId;
-          return <li key={c.slug}>
+          return <li key={c.slug} onPointerEnter={e=>{if(e.pointerType==="mouse") schedule(c.slug,openId===null?OPEN_DELAY:0);}} onFocusCapture={()=>schedule(c.slug,0)}>
             <Link className="mega-category-link" href={c.href} aria-current={current?"page":undefined} onClick={()=>setOpenId(null)}>{c.name}</Link>
             <button type="button" data-cat={c.slug} aria-label={`Åpne meny for ${c.name}`} aria-expanded={expanded} aria-controls={expanded?panelId:undefined}
-              onPointerEnter={e=>{if(e.pointerType==="mouse") schedule(c.slug,openId===null?OPEN_DELAY:0);}}
               onClick={()=>{cancel();setOpenId(expanded?null:c.slug);}}>
               <ChevronDown size={14} aria-hidden/>
             </button>
