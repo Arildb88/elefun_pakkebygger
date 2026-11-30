@@ -387,4 +387,5 @@ Dette er et forslag basert på generelle UX-prinsipper. Det bør kontrolleres me
 ## Kilder
 
 - Elefun. (u.å.). [Elefun – radiostyrt, hobby og fritid](https://www.elefun.no/). Kategorinavn og underkategorier lest fra nettbutikkens navigasjon.
-- Komplett. (u.å.). [Komplett.no](https://www.komplett.no/). Brukt som inspirasjon til få, brede innganger i hovedmenyen.\n- Yablonski, J. (u.å.). [Hick’s Law](https://lawsofux.com/hicks-law/), [Miller’s Law](https://lawsofux.com/millers-law/) og [Jakob’s Law](https://lawsofux.com/jakobs-law/). Laws of UX.
+- Komplett. (u.å.). [Komplett.no](https://www.komplett.no/). Brukt som inspirasjon til få, brede innganger i hovedmenyen.
+- Yablonski, J. (u.å.). [Hick’s Law](https://lawsofux.com/hicks-law/), [Miller’s Law](https://lawsofux.com/millers-law/) og [Jakob’s Law](https://lawsofux.com/jakobs-law/). Laws of UX.
