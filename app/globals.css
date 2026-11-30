@@ -182,10 +182,16 @@ button{cursor:pointer}
 .cat-tile-icon{grid-row:1/4;display:grid;place-items:center;width:52px;height:52px;border-radius:12px;background:var(--blue-wash);color:var(--blue)}
 .cat-tile-body{display:contents}
 .cat-tile-body strong{font:700 18px/1.2 Play,sans-serif}
+.cat-tile-body strong a{color:inherit;text-decoration:none}
+.cat-tile-body strong a:hover,.cat-tile-body small a:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.cat-tile-body small a{color:inherit;text-decoration:none}
 .cat-tile-body small{font-size:13.5px;line-height:1.45;color:var(--ink-2)}
 .cat-tile-count{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:14px;font-weight:600;color:var(--blue)}
 .cat-tile:hover .cat-tile-count svg{translate:3px 0}
 .cat-tile-count svg{transition:translate .2s var(--ease-out)}
+.empty-category{margin-top:24px;padding:20px 22px;border:1px solid var(--line);border-radius:12px;background:#f7f9fb}
+.empty-category h2{margin:0 0 6px;font:700 18px/1.25 Play,sans-serif;color:var(--ink)}
+.empty-category p{margin:0;color:var(--ink-2)}
 
 .shelf-head{display:flex;align-items:center;gap:20px}
 .shelf-head-icon{flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:16px;background:var(--blue);color:#fff;box-shadow:inset 0 -3px 0 var(--yellow)}
