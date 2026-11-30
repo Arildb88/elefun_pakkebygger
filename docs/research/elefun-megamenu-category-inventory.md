@@ -11,26 +11,40 @@ Forslaget er inspirert av Kompletts bruk av et begrenset antall tydelige hovedva
 
 Elefuns eksisterende navigasjon har 21 primære menypunkter: 20 produktområder og Gavekort. De er alle fordelt i tabellen nedenfor. Underkategoriene er samlet og forenklet for å gjøre strukturen lesbar; merke-, modell-, størrelses- og spesifikasjonsfiltre er ikke listet som egne menyvalg.
 
-## Forslag til overkategorier
+## Revidert forslag til hovedmeny
 
-| Overkategori i menyen | Elefun-kategorier som legges under |
+| Første nivå | Kategorier som vises når menyen åpnes |
 |---|---|
-| **Biler og bilbane** | Biler · Bilbane |
-| **Båter** | Båter |
-| **Droner, FPV og kamera** | Droner · Droner for FPV · Kamerautstyr |
-| **Fly og helikopter** | Fly · Helikopter |
-| **RC-utstyr og komponenter** | Batteri & ladere · Motor & tilbehør · Radioutstyr · Verktøy, utstyr & tilbehør |
-| **Modellbygging og 3D** | 3D-print · Modellbygging, LEGO & byggesett · Modelljernbane |
-| **Hobby, energi og fritid** | Raketter · Solenergi · Sparkesykler & elkjøretøy · Sport, spill & hobby |
+| **Pakkebygger** | Elefun-pakkebyggeren |
+| **Radiostyrt (RC)** | Biler · Båter · Fly · Helikopter · Droner |
+| **RC-utstyr og deler** | Batteri & ladere · Motor & tilbehør · Radioutstyr · Kamerautstyr · Verktøy, utstyr & tilbehør |
+| **3D-print & maker** | 3D-print |
+| **Modellbygging & modelljernbane** | Modellbygging, LEGO & byggesett · Modelljernbane |
+| **Energi & elkjøretøy** | Solenergi · Sparkesykler & elkjøretøy |
+| **Hobby & fritid** | Raketter · Sport, spill & hobby |
 | **Snarveier** | Ukens tilbud · Outlet · Mine favoritter · Gavekort · Julekalender (sesongbasert) |
 
-### Forslag til visning i megamenyen
+### Innhold under «Radiostyrt (RC)»
 
-- Vis overkategoriene i den øverste navigasjonslinjen.
-- Når en overkategori åpnes, vis Elefun-kategoriene som tydelige kolonneoverskrifter.
-- Vis underkategoriene under riktig kolonneoverskrift, i stedet for å vise hele kategoritreet samtidig.
-- La kolonneoverskrifter og underkategorier være klikkbare.
-- Hold tilbud, favoritter, gavekort og sesongkampanjer som egne snarveier.
+Når kunden åpner **Radiostyrt (RC)**, vises de fem modelltypene som tydelige valg. De fungerer som innganger videre til Elefuns eksisterende kategorier:
+
+- **Biler** – inkludert bilbane, elektrobiler, nitro- og bensinbiler, andre kjøretøy og biltilbehør.
+- **Båter** – inkludert elektrobåter, ROV/undervannsdroner, seilbåter og båttilbehør.
+- **Fly** – inkludert el-, bensin- og fuelfly, seilfly, FPV-fly og flytilbehør.
+- **Helikopter** – inkludert helikoptre, helikopterutstyr, rotorblader og simulator.
+- **Droner** – inkludert kameradroner, industridroner, droner uten kamera og FPV. FPV kan videre deles i ferdigbygde droner, rammer, DJI Avata/FPV, kamera, videobriller, videolink og deler.
+
+### Forslag til oppførsel i megamenyen
+
+- Vis **Radiostyrt (RC)** som ett tydelig hovedvalg i den øverste menylinjen.
+- Åpne en megameny med fem likeverdige valg: **Biler, Båter, Fly, Helikopter og Droner**.
+- La disse fem valgene være klikkbare og føre til oversikter over den valgte modelltypen.
+- Vis de mer detaljerte underkategoriene først etter at brukeren åpner en modelltype.
+- Behold «RC» sammen med ordet «Radiostyrt», slik at også nye kunder forstår kategorien.
+- Ha komponenter som batterier, ladere, sendere, mottakere, motorer og reservedeler i et eget valg: **RC-utstyr og deler**.
+- Hold tilbud, favoritter og gavekort som snarveier, ikke som produktområder.
+
+Dette gir færre valg i hovedlinjen uten å fjerne Elefuns nåværende produktområder. Det skiller også mellom kundens første spørsmål — «hva slags radiostyrt modell ser jeg etter?» — og neste spørsmål — «hvilke deler eller hvilket tilbehør trenger jeg?».
 
 ## Kategorioversikt fra Elefuns meny
 
@@ -361,13 +375,16 @@ Dette er synlige menypunkter eller snarveier på Elefun, men de fungerer bedre s
 - **Gavekort** – egen side
 - **Julekalender** – sesongbasert snarvei
 
-## Kort vurdering
+## Vurdering med UX-prinsipper
 
-Elefuns nåværende meny skiller mellom mange produktområder, blant annet biler, båter, droner, fly, radioutstyr og modellbygging. Det gir god dekning, men gjør at brukeren møter mange valg før de vet hvilken gruppe de skal åpne. Forslaget samler disse i sju overkategorier og beholder de opprinnelige produktkategoriene som neste nivå. Brukeren ser dermed færre valg først, men kan fortsatt finne de samme produktområdene etter ett klikk eller hover.
+- **Hick’s Law:** Mange valg på samme nivå kan gjøre det langsommere å finne riktig inngang. Å samle bil, båt, fly, helikopter og drone under «Radiostyrt (RC)» lar kunden ta et grovere valg først og åpner detaljene trinnvis. Samtidig bør man ikke slå sammen så mye at navnene blir uklare.
+- **Chunking (Miller’s Law):** Det nyttige her er å samle relaterte kategorier i meningsfulle grupper. «7 ± 2» bør ikke brukes som en fast grense for hvor mange menypunkter en meny kan ha; målet er at sammenhengen mellom kategoriene er lett å forstå.
+- **Jakob’s Law:** En kjent nettbutikkstruktur med få tydelige hovedvalg, åpne megamenyer og klikkbare underkategorier vil være lettere å forstå enn en helt ny navigasjonsmodell. «Radiostyrt (RC)» gjør samtidig faguttrykket forståelig for nye kunder.
+- **Progressive disclosure:** Vis først de brede områdene. Vis modelltypene etter valg av «Radiostyrt (RC)», og de tekniske underkategoriene etter valg av for eksempel «Biler» eller «Droner». Det holder hovedmenyen roligere, samtidig som kategoriene er tilgjengelige når kunden trenger dem.
 
-Det bør vurderes om **«RC-utstyr og komponenter»** blir for bred. Hvis brukertesting viser at batteri/lader og radioutstyr brukes ofte, kan de gjøres til egne hovedvalg. Likeså bør **Solenergi** og **Sparkesykler & elkjøretøy** vurderes som selvstendige overkategorier dersom de er viktige salgsområder.
+Dette er et forslag basert på generelle UX-prinsipper. Det bør kontrolleres med brukere på ulike erfaringsnivåer, særlig om nye kunder forstår «Radiostyrt (RC)» og om de forventer tilbehør under modelltypene eller under «RC-utstyr og deler».
 
 ## Kilder
 
 - Elefun. (u.å.). [Elefun – radiostyrt, hobby og fritid](https://www.elefun.no/). Kategorinavn og underkategorier lest fra nettbutikkens navigasjon.
-- Komplett. (u.å.). [Komplett.no](https://www.komplett.no/). Brukt som inspirasjon til få, brede innganger i hovedmenyen.
+- Komplett. (u.å.). [Komplett.no](https://www.komplett.no/). Brukt som inspirasjon til få, brede innganger i hovedmenyen.\n- Yablonski, J. (u.å.). [Hick’s Law](https://lawsofux.com/hicks-law/), [Miller’s Law](https://lawsofux.com/millers-law/) og [Jakob’s Law](https://lawsofux.com/jakobs-law/). Laws of UX.
