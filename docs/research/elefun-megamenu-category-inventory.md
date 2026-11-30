@@ -36,13 +36,17 @@ Når kunden åpner **Radiostyrt (RC)**, vises de fem modelltypene som tydelige v
 
 ### Forslag til oppførsel i megamenyen
 
-- Vis **Radiostyrt (RC)** som ett tydelig hovedvalg i den øverste menylinjen.
+- Vis **Pakkebygger** som et eget, klikkbart hovedvalg. Det leder til pakkebyggeren.
+- Vis **Radiostyrt (RC)** som et eget hovedvalg ved siden av Pakkebygger i den øverste menylinjen.
 - Åpne en megameny med fem likeverdige valg: **Biler, Båter, Fly, Helikopter og Droner**.
 - La disse fem valgene være klikkbare og føre til oversikter over den valgte modelltypen.
+- La både hovedkategorier, gruppeoverskrifter og underkategorier være klikkbare. Hvert valg skal føre til en egen kategori- eller produktside i prototypen.
+- Kategorisidene kan være tomme i første omgang: vis sidetittel og kategorinavigasjon, men ingen produkter. Ikke legg inn eksempelprodukter for å få lenkene til å virke.
 - Vis de mer detaljerte underkategoriene først etter at brukeren åpner en modelltype.
 - Behold «RC» sammen med ordet «Radiostyrt», slik at også nye kunder forstår kategorien.
 - Ha komponenter som batterier, ladere, sendere, mottakere, motorer og reservedeler i et eget valg: **RC-utstyr og deler**.
 - Hold tilbud, favoritter og gavekort som snarveier, ikke som produktområder.
+- Sørg for at selve hovedvalget også kan åpnes med klikk. En separat pilknapp kan åpne megamenyen, slik at lenken til kategorioversikten og menyåpningen ikke konkurrerer om samme klikk.
 
 Dette gir færre valg i hovedlinjen uten å fjerne Elefuns nåværende produktområder. Det skiller også mellom kundens første spørsmål — «hva slags radiostyrt modell ser jeg etter?» — og neste spørsmål — «hvilke deler eller hvilket tilbehør trenger jeg?».
 
