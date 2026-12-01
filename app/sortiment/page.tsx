@@ -45,6 +45,13 @@ export default async function AssortmentPage({searchParams}:Params){
         <h1>{menuCategory!.name}</h1>
         <p>Eksempler på produkter fra relevante kategorier. Produktnavn, bilder og priser er hentet fra Elefuns sortiment {formatFetchedAt()}.</p>
       </header>
+      {builderSets.length>0&&<section className="shelf" aria-labelledby="builder-products-title">
+        <div className="section-head section-head-row"><div><p className="eyebrow">Fra pakkebyggeren</p><h2 id="builder-products-title">Produkter du kan velge allerede</h2></div></div>
+        {builderSets.map(set=><div className="shelf" key={set.category.slug}>
+          <div className="section-head"><h3>{set.category.label}</h3></div>
+          <div className="product-grid shelf-grid">{set.products.map(product=><ProductCard key={product.id} product={product}/>)}</div>
+        </div>)}
+      </section>}
       {categories.flatMap(c=>c.subs.map(s=><ShelfSection key={c.slug+"-"+s.slug} category={c} shelf={s}/>))}
     </main>;
   }
