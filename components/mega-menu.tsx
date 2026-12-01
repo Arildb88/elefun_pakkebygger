@@ -105,7 +105,10 @@ export default function MegaMenu({ categories }: { categories: MenuCategory[] })
             <ul>{col.links.map(l=><li key={l.href}><Link href={l.href} onClick={()=>setOpenId(null)}>{l.name}</Link></li>)}</ul>
           </section>)}
         </div>
-      )}
-    </nav>
-  );
+        <div className="mega-foot">
+          <Link className="mega-all" href={open.href} onClick={()=>setOpenId(null)}>Vis alt innen {open.name} <CircleArrowRight size={20} aria-hidden/></Link>
+        </div>
+      </div>
+    </div>}
+  </nav>;
 }
