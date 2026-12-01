@@ -71,7 +71,7 @@ export default function MegaMenu({categories}:{categories:MenuCategory[]}){
       <div className="mega-inner">
         <div className="mega-grid">
           {open.columns.map(col=><section key={col.title} className="mega-col">
-            <h3><Link href={`${open.href}?gruppe=${menuGroupSlug(col.title)}`} onClick={()=>setOpenId(null)}><CategoryIcon name={col.icon} size={18}/><span>{col.title}</span></Link></h3>
+            <h3><Link href={col.href} onClick={()=>setOpenId(null)}><CategoryIcon name={col.icon} size={18}/><span>{col.title}</span></Link></h3>
             <ul>{col.links.map(l=><li key={l.href}><Link href={l.href} onClick={()=>setOpenId(null)}>{l.name}</Link></li>)}</ul>
           </section>)}
         </div>
