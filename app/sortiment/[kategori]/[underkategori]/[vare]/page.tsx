@@ -58,7 +58,7 @@ export default async function ShelfProductPage({params}:Params){
           <StockLine stock={product.stock}/>
           {product.reviews>0&&<span className="scard-reviews">{product.reviews} produktomtaler</span>}
         </div>
-        <p className="product-note">Eksempelvare fra {shelf.name} i {category.name}. Pris og lagerstatus er vist som et øyeblikksbilde fra prototypens produktutvalg.</p>
+        <p className="product-note">{product.description??`Eksempelvare fra ${shelf.name} i ${category.name}. Pris og lagerstatus er vist som et øyeblikksbilde fra prototypens produktutvalg.`}</p>
         <div className="buy-box">
           <div className="buy-price">
             <div className="scard-price">

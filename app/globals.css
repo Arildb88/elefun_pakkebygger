@@ -218,6 +218,7 @@ button{cursor:pointer}
 .scard-badge{position:absolute;left:10px;top:10px;padding:4px 8px;border-radius:6px;background:var(--yellow);color:var(--ink);font:700 13px/1 Play,sans-serif;font-variant-numeric:tabular-nums}
 .scard-brand{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--blue);margin-bottom:4px}
 .scard h3{margin-bottom:8px}
+.scard-description,.pcard-description{margin:5px 0 0;font-size:12.5px;line-height:1.4;color:var(--ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .scard-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;font-size:13px}
 .stock{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .stock i{width:8px;height:8px;border-radius:99px;flex:none}
