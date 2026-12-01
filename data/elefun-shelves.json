@@ -4434,6 +4434,75 @@
       "sourceUrl": "https://www.elefun.no/helikopter",
       "subs": [
         {
+          "id": 553,
+          "slug": "helikoptre",
+          "name": "Helikoptre",
+          "sourceUrl": "https://www.elefun.no/helikopter",
+          "total": 4,
+          "products": [
+            {
+              "id": "67846",
+              "name": "Blade Revolution 90 FP w SAFE - RTF",
+              "brand": "Blade",
+              "price": 1549,
+              "imageUrl": "https://www.elefun.no/bilder/produktbilder/67846/THUMB_W400_67846_1.jpg",
+              "url": "https://www.elefun.no/vare-67846/radiostyrt-helikopter-blade-revolution-90-fp-w-safe-rtf",
+              "stock": {
+                "inStock": true,
+                "label": "Eksempel fra Elefun"
+              },
+              "reviews": 0,
+              "description": "Lite RTF-helikopter for innendørs flyging. SAFE-teknologi og høydehold gjør det enklere å øve.",
+              "sourceCheckedAt": "2026-12-01"
+            },
+            {
+              "id": "70997",
+              "name": "Kootai F03 Single Blade Flybarless RTF - Green",
+              "brand": "Kootai",
+              "price": 1249,
+              "imageUrl": "https://www.elefun.no/bilder/produktbilder/70997/THUMB_W400_70997_1.jpg",
+              "url": "https://www.elefun.no/vare-70997/radiostyrt-helikopter-kootai-f03-single-blade-flybarless-rtf-green",
+              "stock": {
+                "inStock": true,
+                "label": "Eksempel fra Elefun"
+              },
+              "reviews": 2,
+              "description": "Komplett nybegynnervennlig helikopter med høydehold, automatisk takeoff og landing samt LED-lys.",
+              "sourceCheckedAt": "2026-12-01"
+            },
+            {
+              "id": "72424",
+              "name": "OMP Hobby M1 V3 PRO BNF Helikopter - Green",
+              "brand": "OMP Hobby",
+              "price": 3195,
+              "imageUrl": "https://www.elefun.no/bilder/produktbilder/72424/THUMB_W400_72424_1.jpg",
+              "url": "https://www.elefun.no/vare-72424/radiostyrt-helikopter-omp-hobby-m1-v3-pro-bnf-green",
+              "stock": {
+                "inStock": true,
+                "label": "Eksempel fra Elefun"
+              },
+              "reviews": 1,
+              "description": "Lett BNF-helikopter med OFS3+ flight-system, ELRS-kompatibilitet og direktedrift.",
+              "sourceCheckedAt": "2026-12-01"
+            },
+            {
+              "id": "68691",
+              "name": "Blade Revolution 235 CP w/SAFE - RTF Basic",
+              "brand": "Blade",
+              "price": 4295,
+              "imageUrl": "https://www.elefun.no/bilder/produktbilder/68691/THUMB_W400_68691_1.jpg",
+              "url": "https://www.elefun.no/vare-68691/radiostyrt-helikopter-blade-revolution-235-cp-w-safe-rtf-basic",
+              "stock": {
+                "inStock": true,
+                "label": "Eksempel fra Elefun"
+              },
+              "reviews": 0,
+              "description": "Kompakt helikopter for trening og 3D-flyging. Collective pitch og SAFE panic recovery hjelper piloten under øving.",
+              "sourceCheckedAt": "2026-12-01"
+            }
+          ]
+        },
+        {
           "id": 296,
           "slug": "flybarless",
           "name": "Flybarless",
@@ -8488,7 +8557,77 @@
       "name": "Solenergi",
       "icon": "solar-panel",
       "sourceUrl": "https://www.elefun.no/solenergi",
-      "subs": []
+      "subs": [
+        {
+          "id": 740,
+          "slug": "solceller-og-stromstasjoner",
+          "name": "Solceller og strømstasjoner",
+          "sourceUrl": "https://www.elefun.no/solenergi",
+          "total": 4,
+          "products": [
+            {
+              "id": "67615",
+              "name": "Q-SUN N8 Black Bifacial 450W 1stk",
+              "brand": "Q-SUN Solar",
+              "price": 1195,
+              "imageUrl": "https://www.elefun.no/bilder/produktbilder/67615/THUMB_W400_67615_1.jpg",
+              "url": "https://www.elefun.no/vare-67615/solcellepanel-q-sun-n8-black-bifacial-450w-1stk",
+              "stock": {
+                "inStock": true,
+                "label": "Eksempel fra Elefun"
+              },
+              "reviews": 0,
+              "description": "450W bifacial N-Type solcellepanel med glass-glass-konstruksjon, 22,5 % moduleffektivitet og lang ytelsesgaranti.",
+              "sourceCheckedAt": "2026-12-01"
+            },
+            {
+              "id": "73055",
+              "name": "DJI Power 1000 Mini (EU)",
+              "brand": "DJI",
+              "price": 6799,
+              "imageUrl": "https://www.elefun.no/bilder/produktbilder/73055/THUMB_W400_73055_1.jpg",
+              "url": "https://www.elefun.no/vare-73055/strombank-dji-power-1000-mini-eu",
+              "stock": {
+                "inStock": true,
+                "label": "Eksempel fra Elefun"
+              },
+              "reviews": 0,
+              "description": "Kompakt bærbar strømstasjon med 1008Wh kapasitet, 800W kontinuerlig effekt og støtte for solcellelading.",
+              "sourceCheckedAt": "2026-12-01"
+            },
+            {
+              "id": "74428",
+              "name": "Growatt Infinity 2000 Pro",
+              "brand": "Growatt",
+              "price": 12995,
+              "imageUrl": "https://www.elefun.no/bilder/produktbilder/74428/THUMB_W400_74428_1.jpg",
+              "url": "https://www.elefun.no/vare-74428/growatt-infinity-2000-pro",
+              "stock": {
+                "inStock": true,
+                "label": "Eksempel fra Elefun"
+              },
+              "reviews": 0,
+              "description": "Bærbar strømstasjon med 2048Wh LiFePO4-batteri, 2400W kontinuerlig effekt og appstyring.",
+              "sourceCheckedAt": "2026-12-01"
+            },
+            {
+              "id": "75943",
+              "name": "EcoFlow Portable Solar Panel 400W",
+              "brand": "EcoFlow",
+              "price": 7699,
+              "imageUrl": "https://www.elefun.no/bilder/produktbilder/75943/THUMB_W400_75943_1.jpg",
+              "url": "https://www.elefun.no/vare-75943/strombank-ecoflow-portable-solar-panel-400w",
+              "stock": {
+                "inStock": true,
+                "label": "Eksempel fra Elefun"
+              },
+              "reviews": 0,
+              "description": "Sammenleggbart 400W solcellepanel med MC4-tilkobling og IP68-beskyttelse, laget for bruk med bærbare kraftstasjoner.",
+              "sourceCheckedAt": "2026-12-01"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": 1508,
