@@ -5,7 +5,7 @@ export type MenuCategory={slug:string;name:string;href:string;columns:MenuColumn
 export const menuGroupSlug=(title:string)=>title.toLowerCase().replace(/æ/g,"ae").replace(/ø/g,"o").replace(/å/g,"a").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 
 type MenuGroup=[title:string,icon:string,shelfCategory:string,items:[name:string,shelf?:string][]];
-const shelf=(category:string,subcategory?:string)=>subcategory?"/sortiment/"+category+"/"+subcategory:"/sortiment/"+category;
+const shelf=(category:string,subcategory?:string)=>subcategory?(subcategory.includes("/")?"/sortiment/"+subcategory:"/sortiment/"+category+"/"+subcategory):"/sortiment/"+category;
 const makeCategory=(slug:string,name:string,groups:MenuGroup[]):MenuCategory=>({
   slug,name,href:"/sortiment?gruppe="+slug,
   columns:groups.map(([title,icon,categorySlug,items])=>({
