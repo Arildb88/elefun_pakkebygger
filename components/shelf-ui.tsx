@@ -19,6 +19,7 @@ export function ShelfCard({product,href,priority=false}:{product:ShelfProduct;hr
     <div className="pcard-body">
       {product.brand&&<span className="scard-brand">{product.brand}</span>}
       <h3><Link href={href}>{name}</Link></h3>
+      {product.description&&<p className="scard-description">{product.description}</p>}
       <div className="scard-meta">
         <StockLine stock={product.stock}/>
         {product.reviews>0&&<span className="scard-reviews"><Star size={13} aria-hidden/>{product.reviews} <span className="sr-only">omtaler</span></span>}
