@@ -1,6 +1,6 @@
 export type ShelfProduct={
   id:string;name:string;brand:string|null;price:number;previousPrice?:number;imageUrl:string|null;url:string;
-  stock:{inStock:boolean;label:string};reviews:number;
+  stock:{inStock:boolean;label:string};reviews:number;description?:string;sourceCheckedAt?:string;
 };
 export type Shelf={id:number;slug:string;name:string;column?:string;sourceUrl:string;total:number;products:ShelfProduct[]};
 export type ShelfCategory={id:number;slug:string;name:string;icon?:string;sourceUrl:string;subs:Shelf[]};
