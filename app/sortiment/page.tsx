@@ -1,12 +1,46 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { SHELF_CATEGORIES, categoryHref, formatFetchedAt, productCount } from "@/lib/elefun-shelves";
 import { CategoryIcon } from "@/components/category-icons";
+import { ShelfSection } from "@/components/shelf-ui";
+import { siteMenu } from "@/lib/site-menu";
 
 export const metadata:Metadata={title:"Sortiment – Elefun",description:"Et utvalg fra Elefuns kategorier, fra 3D-print til modelljernbane."};
 
-export default function AssortmentPage(){
+const menuShelfGroups:Record<string,string[]>={
+  radiostyrt:["biler","bater","droner","droner-for-fpv","fly","helikopter"],
+  "rc-utstyr":["batteri-ladere","motor-tilbehor","radioutstyr","kamerautstyr","verktoy-utstyr-tilbehor"],
+  "3d-print-maker":["3d-print"],
+  modellbygging:["modellbygging-lego-byggesett","modelljernbane"],
+  "energi-elkjoeretoey":["solenergi","sparkesykler-elkjoretoy"],
+  "hobby-fritid":["raketter","sport-spill-hobby"],
+  snarveier:["outlet"],
+};
+
+type Params={searchParams:Promise<Record<string,string|string[]|undefined>>};
+
+export default async function AssortmentPage({searchParams}:Params){
+  const query=await searchParams;
+  const group=typeof query.gruppe==="string"?query.gruppe:undefined;
+  const menuCategory=group?siteMenu().find(c=>c.slug===group):undefined;
+  if(group&&!menuCategory) notFound();
+  const included=group?menuShelfGroups[group]??[]:undefined;
+  const categories=included?SHELF_CATEGORIES.filter(c=>included.includes(c.slug)):SHELF_CATEGORIES;
+  if(group&&!categories.length) notFound();
+
+  if(group){
+    return <main className="store-main">
+      <nav className="crumbs" aria-label="Brødsmuler"><Link href="/">Forside</Link><ChevronRight size={14} aria-hidden/><Link href="/sortiment">Sortiment</Link><ChevronRight size={14} aria-hidden/><span aria-current="page">{menuCategory!.name}</span></nav>
+      <header className="page-head">
+        <h1>{menuCategory!.name}</h1>
+        <p>Eksempler på produkter fra relevante kategorier. Produktnavn, bilder og priser er hentet fra Elefuns sortiment {formatFetchedAt()}.</p>
+      </header>
+      {categories.flatMap(c=>c.subs.map(s=><ShelfSection key={c.slug+"-"+s.slug} category={c} shelf={s}/>))}
+    </main>;
+  }
+
   return <main className="store-main">
     <nav className="crumbs" aria-label="Brødsmuler"><Link href="/">Forside</Link><ChevronRight size={14} aria-hidden/><span aria-current="page">Sortiment</span></nav>
     <header className="page-head">
