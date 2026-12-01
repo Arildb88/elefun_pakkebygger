@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { SHELF_CATEGORIES, categoryHref, formatFetchedAt, productCount } from "@/lib/elefun-shelves";
 import { CategoryIcon } from "@/components/category-icons";
+import { ProductCard } from "@/components/store-ui";
 import { ShelfSection } from "@/components/shelf-ui";
 import { siteMenu } from "@/lib/site-menu";
+import { loadCatalog } from "@/lib/catalog";
+import { CATEGORIES } from "@/lib/store";
 
 export const metadata:Metadata={title:"Sortiment – Elefun",description:"Et utvalg fra Elefuns kategorier, fra 3D-print til modelljernbane."};
 
@@ -17,6 +20,11 @@ const menuShelfGroups:Record<string,string[]>={
   "energi-elkjoeretoey":["solenergi","sparkesykler-elkjoretoy"],
   "hobby-fritid":["raketter","sport-spill-hobby"],
   snarveier:["outlet"],
+};
+
+const builderCategoryGroups:Record<string,string[]>={
+  radiostyrt:["biler","baater","droner","fpv","fly"],
+  "rc-utstyr":["batterier-og-ladere","kontrollere"],
 };
 
 type Params={searchParams:Promise<Record<string,string|string[]|undefined>>};
