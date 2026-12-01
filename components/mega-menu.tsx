@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronLeft, ChevronRight, CircleArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleArrowRight } from "lucide-react";
 import { menuGroupSlug, type MenuCategory } from "@/lib/site-menu";
 import { CategoryIcon } from "./category-icons";
 
@@ -66,7 +66,7 @@ export default function MegaMenu({ categories }: { categories: MenuCategory[] })
       if (e.key !== "Escape") return;
       openedByHover.current = false;
       setOpenId(null);
-      navRef.current?.querySelector<HTMLButtonElement>(`[data-cat="${openId}"]`)?.focus();
+      navRef.current?.querySelector<HTMLAnchorElement>(`[data-cat="${openId}"]`)?.focus();
     };
     const onDown = (e: PointerEvent) => {
       if (!navRef.current?.contains(e.target as Node)) {
@@ -82,122 +82,28 @@ export default function MegaMenu({ categories }: { categories: MenuCategory[] })
     };
   }, [openId, setOpenId]);
 
-  return (
-    <nav
-      ref={navRef}
-      className="catbar mega"
-      aria-label="Kategorier"
-      onPointerLeave={e => {
-        if (e.pointerType === "mouse") schedule(null, CLOSE_DELAY);
-      }}
-      onPointerEnter={cancel}
-    >
-      <div className="catbar-inner" data-left={overflow.left || undefined} data-right={overflow.right || undefined}>
-        {overflow.left && (
-          <button
-            type="button"
-            className="mega-scroll mega-scroll-left"
-            aria-label="Bla til forrige kategorier"
-            tabIndex={-1}
-            onClick={() => scrollBar(-1)}
-          >
-            <ChevronLeft size={18} aria-hidden />
-          </button>
-        )}
-        <ul ref={listRef}>
-          {categories.map(c => {
-            const current = c.slug === "pakkebygger" ? path === "/" : path === c.href;
-            const expanded = c.slug === openId;
-            return (
-              <li key={c.slug}>
-                <button
-                  type="button"
-                  data-cat={c.slug}
-                  aria-expanded={expanded}
-                  aria-controls={expanded ? panelId : undefined}
-                  data-current={current ? "" : undefined}
-                  onPointerEnter={e => {
-                    if (e.pointerType === "mouse") schedule(c.slug, openId === null ? OPEN_DELAY : 0);
-                  }}
-                  onClick={() => {
-                    cancel();
-                    if (expanded && openedByHover.current) {
-                      openedByHover.current = false;
-                      return;
-                    }
-                    openedByHover.current = false;
-                    setOpenId(expanded ? null : c.slug);
-                  }}
-                >
-                  {c.name}
-                  <ChevronDown size={14} aria-hidden />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        {overflow.right && (
-          <button
-            type="button"
-            className="mega-scroll mega-scroll-right"
-            aria-label="Bla til flere kategorier"
-            tabIndex={-1}
-            onClick={() => scrollBar(1)}
-          >
-            <ChevronRight size={18} aria-hidden />
-          </button>
-        )}
-      </div>
+  return <nav ref={navRef} className="catbar mega" aria-label="Kategorier" onPointerLeave={e=>{if(e.pointerType==="mouse") schedule(null,CLOSE_DELAY);}} onPointerEnter={cancel}>
+    <div className="catbar-inner" data-left={overflow.left||undefined} data-right={overflow.right||undefined}>
+      {overflow.left&&<button type="button" className="mega-scroll mega-scroll-left" aria-label="Bla til forrige kategorier" tabIndex={-1} onClick={()=>scrollBar(-1)}><ChevronLeft size={18} aria-hidden/></button>}
+      <ul ref={listRef}>
+        {categories.map(c=>{
+          const current=c.href==="/" ? path==="/" : path===c.href||path.startsWith(c.href+"/");
+          const expanded=c.slug===openId;
+          return <li key={c.slug} data-expanded={expanded||undefined} onPointerEnter={e=>{if(e.pointerType==="mouse") schedule(c.slug,openId===null?OPEN_DELAY:0);}} onFocusCapture={()=>schedule(c.slug,0)}>
+            <Link className="mega-category-link" data-cat={c.slug} href={c.href} aria-haspopup="true" aria-expanded={expanded} aria-current={current?"page":undefined} onClick={()=>setOpenId(null)}>{c.name}</Link>
+          </li>;
+        })}
+      </ul>
+      {overflow.right&&<button type="button" className="mega-scroll mega-scroll-right" aria-label="Bla til flere kategorier" tabIndex={-1} onClick={()=>scrollBar(1)}><ChevronRight size={18} aria-hidden/></button>}
+    </div>
 
-      {open && (
-        <div id={panelId} className="mega-panel" role="region" aria-label={open.name}>
-          <div className="mega-inner">
-            <div className="mega-grid">
-              {open.columns.map(col => (
-                <section key={col.title} className="mega-col">
-                  <h3>
-                    <Link
-                      href={`/kategori/${open.slug}/gruppe/${menuGroupSlug(col.title)}`}
-                      onClick={() => {
-                        openedByHover.current = false;
-                        setOpenId(null);
-                      }}
-                    >
-                      <CategoryIcon name={col.icon} size={18} />
-                      <span>{col.title}</span>
-                    </Link>
-                  </h3>
-                  <ul>
-                    {col.links.map(l => (
-                      <li key={l.href}>
-                        <Link
-                          href={l.href}
-                          onClick={() => {
-                            openedByHover.current = false;
-                            setOpenId(null);
-                          }}
-                        >
-                          {l.name}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-            <div className="mega-foot">
-              <Link
-                className="mega-all"
-                href={open.href}
-                onClick={() => {
-                  openedByHover.current = false;
-                  setOpenId(null);
-                }}
-              >
-                Vis alt innen {open.name} <CircleArrowRight size={20} aria-hidden />
-              </Link>
-            </div>
-          </div>
+    {open&&<div id={panelId} className="mega-panel" role="region" aria-label={open.name}>
+      <div className="mega-inner">
+        <div className="mega-grid">
+          {open.columns.map(col=><section key={col.title} className="mega-col">
+            <h3><Link href={`${open.href}?gruppe=${menuGroupSlug(col.title)}`} onClick={()=>setOpenId(null)}><CategoryIcon name={col.icon} size={18}/><span>{col.title}</span></Link></h3>
+            <ul>{col.links.map(l=><li key={l.href}><Link href={l.href} onClick={()=>setOpenId(null)}>{l.name}</Link></li>)}</ul>
+          </section>)}
         </div>
       )}
     </nav>
