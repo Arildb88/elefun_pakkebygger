@@ -20,7 +20,8 @@ export function ProductCard({product,action,priority=false}:{product:CatalogProd
     <SpecRail specs={specsFor(product).slice(0,3)}/>
     <div className="pcard-body">
       <h3><a href={href}>{name}</a></h3>
-      {showBrand&&<span className="pcard-brand">{brand}</span>}\n      {product.description&&product.description!=="Tilbehør fra Elefuns produktkatalog."&&<p className="pcard-description">{product.description}</p>}
+      {showBrand&&<span className="pcard-brand">{brand}</span>}
+      {product.description&&product.description!=="Tilbehør fra Elefuns produktkatalog."&&<p className="pcard-description">{product.description}</p>}
       {reviews&&<RatingBadge data={reviews}/>}
       <div className="pcard-foot">
         <strong className="price">{money(product.price)}</strong>
