@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, CircleArrowRight } from "lucide-react";
-import { menuGroupSlug, type MenuCategory } from "@/lib/site-menu";
+import type { MenuCategory } from "@/lib/site-menu";
 import { CategoryIcon } from "./category-icons";
 
 const OPEN_DELAY=120;
