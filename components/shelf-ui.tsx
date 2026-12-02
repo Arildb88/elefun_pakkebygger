@@ -47,8 +47,9 @@ export function ShelfNav({category,current}:{category:ShelfCategory;current?:She
   </nav>;
 }
 
-export function ShelfSection({category,shelf}:{category:ShelfCategory;shelf:Shelf}){
+export function ShelfSection({category,shelf,showAll=false}:{category:ShelfCategory;shelf:Shelf;showAll?:boolean}){
   const href=shelfHref(category,shelf);
+  const products=showAll?shelf.products:shelf.products.slice(0,4);
   return <section className="shelf" aria-labelledby={`shelf-${shelf.id}`}>
     <div className="section-head section-head-row">
       <div>
@@ -57,6 +58,6 @@ export function ShelfSection({category,shelf}:{category:ShelfCategory;shelf:Shel
       </div>
       <Link href={href}>Se utvalget ({shelf.products.length}) <ArrowRight size={16} aria-hidden/></Link>
     </div>
-    <div className="product-grid shelf-grid">{shelf.products.slice(0,4).map(p=><ShelfCard key={p.id} product={p} href={productHref(category,shelf,p)}/>)}</div>
+    <div className="product-grid shelf-grid">{products.map(p=><ShelfCard key={p.id} product={p} href={productHref(category,shelf,p)}/>)}</div>
   </section>;
 }
