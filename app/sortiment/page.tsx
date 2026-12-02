@@ -61,7 +61,7 @@ export default async function AssortmentPage({searchParams}:Params){
           <div className="product-grid shelf-grid">{set.products.map(product=><ProductCard key={product.id} product={product}/>)}</div>
         </div>)}
       </section>}
-      {categories.flatMap(c=>c.subs.map(s=><ShelfSection key={c.slug+"-"+s.slug} category={c} shelf={s}/>))}
+      {categories.flatMap(c=>c.subs.map(s=><ShelfSection key={c.slug+"-"+s.slug} category={c} shelf={s} showAll/>))}
     </main>;
   }
 
