@@ -38,6 +38,15 @@ export default async function AssortmentPage({searchParams}:Params){
   const categories=included?SHELF_CATEGORIES.filter(c=>included.includes(c.slug)):SHELF_CATEGORIES;
   if(group&&!categories.length) notFound();
 
+  const storeSlugs=group?builderCategoryGroups[group]??[]:[];
+  const catalog=storeSlugs.length?await loadCatalog():[];
+  const builderSets=storeSlugs.flatMap(slug=>{
+    const category=CATEGORIES.find(c=>c.slug===slug);
+    if(!category) return [];
+    const products=catalog.filter(category.match).slice(0,4);
+    return products.length?[{category,products}]:[];
+  });
+
   if(group){
     return <main className="store-main">
       <nav className="crumbs" aria-label="Brødsmuler"><Link href="/">Forside</Link><ChevronRight size={14} aria-hidden/><Link href="/sortiment">Sortiment</Link><ChevronRight size={14} aria-hidden/><span aria-current="page">{menuCategory!.name}</span></nav>
