@@ -6,7 +6,40 @@ services:
       - "18085:8787"   # NAS host port; nginx on the Oracle VPS proxies to <nas-wg-ip>:18085
     volumes:
       - wrangler-state:/app/.wrangler/state   # local D1 data survives rebuilds
+    depends_on:
+      ollama:
+        condition: service_started
+    command:
+      - node
+      - --import
+      - ./scripts/sites-env.mjs
+      - ./node_modules/wrangler/bin/wrangler.js
+      - dev
+      - --config
+      - dist/server/wrangler.json
+      - --local
+      - --persist-to
+      - .wrangler/state
+      - --ip
+      - 0.0.0.0
+      - --port
+      - "8787"
+      - --inspector-port
+      - "0"
+      - --var
+      - OLLAMA_BASE_URL:http://ollama:11434
+      - --var
+      - OLLAMA_MODEL:qwen2.5:1.5b
     restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: elefun-ollama
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+    # Ollama is reachable only inside this Compose network; its API is not published to the internet.
 
 volumes:
   wrangler-state:
+  ollama-models:

@@ -1,26 +1,43 @@
-# Pakkekonsulent – lokal test
+# Lokal pakkekonsulent og manuell gjennomgang
 
-Ruten `/assistent` viser en regelbasert test av pakkeforslag fra katalogen.
+## Hva som er lagt til
 
-## Hva testen gjør
+- `/assistent`: kundeprofil og fritekst sendes til en språkmodell som kjører lokalt via Ollama.
+- `/api/pakkekonsulent`: lager bare alternativer fra gjennomgåtte kompatibilitetsregler, sender modellbeskrivelser og disse alternativene til Ollama, og kontrollerer at svaret peker på et av de tillatte alternativene.
+- `/assistent/godkjenning`: egen side der utkast kan leses, redigeres, velge et annet kontrollert pakkealternativ, godkjennes, avvises eller slettes.
+- Utkast og godkjenningsstatus lagres i `localStorage` i nettleseren. Dette er en enkel prototype for én nettleser, ikke et delt administrasjonssystem.
+- Godkjenning endrer ikke katalogen og legger ikke pakken inn i pakkegeneratoren.
 
-- Leser produktkatalogen som allerede brukes av pakkebyggeren.
-- Tar inn modell, budsjett, erfaringsnivå, mottakergruppe og en kort behovstekst.
-- Lager pakker kun fra relasjoner i `data/model-accessories.json`.
-- Bruker `evaluatePackage` som siste kontroll; ukjente og ikke kompatible forslag filtreres bort.
-- Lar en fagperson markere forslaget godkjent eller avvist i nettleserøkten. Dette er bare en UI-demonstrasjon; ingen godkjenning lagres eller publiseres.
+Språkmodellen lager tittel og begrunnelse og velger mellom pakker som allerede har bestått kompatibilitetskontrollen. Den kan ikke introdusere andre produkter eller endre kompatibiliteten. Menneskelig gjennomgang er fortsatt nødvendig.
 
-## Kjør lokalt
+## Kjør med Docker Compose
 
-Bruk samme oppstart som resten av prosjektet:
+Compose-filen starter webappen og Ollama på samme interne Docker-nettverk. Ollama-porten eksponeres ikke eksternt.
 
 ```sh
-pnpm install
-pnpm dev
+docker compose up -d --build
+docker compose exec ollama ollama pull qwen2.5:1.5b
 ```
 
-Åpne `/assistent` i utviklingsserveren. Testen trenger ingen API-nøkkel, ekstern AI-tjeneste eller nedlasting av en modell.
+Vent til modellnedlastingen er ferdig. Åpne deretter `/assistent` på samme adresse som pakkebyggeren og lag et utkast. Gjennomgå det på `/assistent/godkjenning`.
 
-## Avgrensning
+Compose bruker `qwen2.5:1.5b` som standard. Modellen kan endres i argumentene `OLLAMA_MODEL` i `docker-compose.yml`; for en mindre nedlasting kan `qwen2.5:0.5b` brukes, men svarene kan bli svakere. Ollama beholder modellfilene i Docker-volumet `ollama-models`.
 
-Dette er med vilje ikke en språkmodell. Tekstfeltet gir kontekst og kan inneholde et budsjett, men forslaget bygges deterministisk fra godkjente kompatibilitetsregler. Siden tester derfor først dataflyt, pakkeutvelgelse, budsjett og godkjenningssteg. En senere lokal LLM kan brukes til å tolke fritekst og formulere forklaringer, men bør ikke få myndighet til å avgjøre kompatibilitet eller publisere pakker. Kontroller priser og produktdata før reell bruk.
+## Lokal utvikling uten Compose
+
+Start Ollama lokalt, last ned modellen, og start deretter prosjektet med Wrangler-variablene:
+
+```sh
+ollama pull qwen2.5:1.5b
+OLLAMA_BASE_URL=http://localhost:11434 OLLAMA_MODEL=qwen2.5:1.5b pnpm dev
+```
+
+Om utviklingsserveren ikke videreformidler disse variablene til Worker-runtime, kjør appen gjennom Docker Compose, som setter dem som Wrangler bindings.
+
+## Avgrensninger for prototypen
+
+- Utkast deles ikke mellom brukere eller maskiner.
+- Godkjent/avvist-statusen er kun lokal og betyr ikke at Elefun har kvalitetssikret produktpakken.
+- Produktbeskrivelser og priser er prosjektets lokale katalogdata og kan være utdaterte.
+- Modellen kan skrive feil i begrunnelsen. Kontroller alle påstander og delene før godkjenning.
+- Ikke legg inn ekte kunders personopplysninger. Teksten sendes til Ollama-tjenesten på den lokale serveren.
