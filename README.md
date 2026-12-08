@@ -44,6 +44,8 @@ Når modellnedlastingen er ferdig, åpne:
 - Pakkekonsulenten: [http://localhost:18085/assistent](http://localhost:18085/assistent)
 - Manuell gjennomgang: [http://localhost:18085/assistent/godkjenning](http://localhost:18085/assistent/godkjenning)
 
+For installasjon på en Docker-server og tilgang fra andre PC-er, se [Docker-serverveiledningen](DOCKER_SERVER_SETUP.md). localhost-adressene over fungerer bare på maskinen som kjører nettleseren.
+
 Forslag og godkjenningsstatus lagres bare i nettleseren du bruker. Godkjenning publiserer ikke pakken og legger den ikke inn i pakkegeneratoren. Stopp tjenestene med `docker compose down`.
 
 ## Funksjoner
