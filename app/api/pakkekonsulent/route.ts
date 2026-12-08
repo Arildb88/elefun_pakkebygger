@@ -115,7 +115,7 @@ export async function POST(request: Request) {
   const ollamaUrl = (runtime.OLLAMA_BASE_URL || "http://localhost:11434").replace(/\/$/, "");
   const model = runtime.OLLAMA_MODEL || "qwen2.5:1.5b";
   const withinBudget = generated.candidates.filter((candidate) => candidate.total <= profile.budget);
-  const allowed = (withinBudget.length ? withinBudget : generated.candidates.slice(0, 3)).map((candidate) => ({
+  const allowed = (withinBudget.length ? withinBudget : generated.candidates.slice(0, 1)).map((candidate) => ({
     id: candidate.id,
     total: candidate.total,
     parts: candidate.lines.map((line) => ({ name: line.name, quantity: line.quantity, price: line.price, description: (products.find((product) => product.id === line.productId)?.description ?? "").slice(0, 500) })),
@@ -185,9 +185,3 @@ export async function POST(request: Request) {
   });
 }
 
-// Descriptions are drawn only from the seeded product catalog represented in the validated line list.
-function productsDescription(vehicle: CatalogProduct, productId: string, candidates: Candidate[], current: Candidate, fallbackName: string) {
-  if (vehicle.id === productId) return vehicle.description.slice(0, 500);
-  const product = candidates.flatMap((candidate) => candidate.lines).find((line) => line.productId === productId);
-  return product ? `${product.name}; pris ${product.price} kr` : fallbackName;
-}
