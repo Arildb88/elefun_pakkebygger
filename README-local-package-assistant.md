@@ -19,7 +19,7 @@ docker compose up -d --build
 docker compose exec ollama ollama pull qwen2.5:1.5b
 ```
 
-Vent til modellnedlastingen er ferdig. Åpne deretter `/assistent` på samme adresse som pakkebyggeren og lag et utkast. Gjennomgå det på `/assistent/godkjenning`.
+Vent til modellnedlastingen er ferdig. Åpne `http://localhost:18085/assistent` og lag et utkast. Les, endre eller godkjenn det på `http://localhost:18085/assistent/godkjenning`.
 
 Compose bruker `qwen2.5:1.5b` som standard. Modellen kan endres i argumentene `OLLAMA_MODEL` i `docker-compose.yml`; for en mindre nedlasting kan `qwen2.5:0.5b` brukes, men svarene kan bli svakere. Ollama beholder modellfilene i Docker-volumet `ollama-models`.
 
