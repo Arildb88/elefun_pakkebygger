@@ -170,8 +170,13 @@ export async function POST(request: Request) {
       body: JSON.stringify({ model, prompt, format: "json", stream: false, options: { temperature: 0.2, num_predict: 360 } }),
       signal: AbortSignal.timeout(120_000),
     });
-  } catch {
-    return jsonError("Får ikke kontakt med Ollama. Start Ollama og kontroller OLLAMA_BASE_URL i docker-compose.yml.", 503);
+  } catch (error) {
+    console.error("Pakkekonsulent: Ollama-kallet feilet", {
+      url: ollamaUrl,
+      error: error instanceof Error ? error.message : String(error),
+      cause: error instanceof Error && error.cause ? String(error.cause) : undefined,
+    });
+    return jsonError("Får ikke kontakt med Ollama. Se web-containerens logger for detaljer.", 503);
   }
   if (!ollamaResponse.ok) {
     return jsonError(`Ollama svarte med HTTP ${ollamaResponse.status}. Sjekk at modellen ${model} er lastet ned.`, 503);
