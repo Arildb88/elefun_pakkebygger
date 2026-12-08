@@ -21,6 +21,9 @@ const menu:MenuCategory[]=[
       {name:"Bil",href:"/#car"},{name:"Båt",href:"/#boat"},{name:"Drone",href:"/#drone"},{name:"Fly",href:"/#plane"},
     ]}],
   },
+  {
+    slug:"pakkekonsulent",name:"Pakkekonsulent",href:"/assistent",columns:[],
+  },
   makeCategory("radiostyrt","Radiostyrt (RC)",[
     ["Biler","car-side","biler",[["Buggy","alle-elektrobiler"],["Crawler","alle-elektrobiler"],["Monstertruck","alle-elektrobiler"],["Truggy","alle-elektrobiler"],["On-road","alle-elektrobiler"]]],
     ["Båter","ship","bater",[["Racerbåter","elektrobater"],["Seilbåter","seilbater"],["Redningsbåter","elektrobater"]]],

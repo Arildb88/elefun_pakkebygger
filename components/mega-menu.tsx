@@ -19,7 +19,7 @@ export default function MegaMenu({categories}:{categories:MenuCategory[]}){
   const listRef=useRef<HTMLUListElement>(null);
   const [overflow,setOverflow]=useState({left:false,right:false});
   const panelId=useId();
-  const open=categories.find(c=>c.slug===openId);
+  const open=categories.find(c=>c.slug===openId&&c.columns.length>0);
 
   const schedule=useCallback((next:string|null,delay:number)=>{
     if(timer.current) clearTimeout(timer.current);
@@ -58,9 +58,14 @@ export default function MegaMenu({categories}:{categories:MenuCategory[]}){
       <ul ref={listRef}>
         {categories.map(c=>{
           const current=c.href==="/" ? path==="/" : path===c.href||path.startsWith(c.href+"/");
-          const expanded=c.slug===openId;
-          return <li key={c.slug} data-expanded={expanded||undefined} onPointerEnter={e=>{if(e.pointerType==="mouse") schedule(c.slug,openId===null?OPEN_DELAY:0);}} onFocusCapture={()=>schedule(c.slug,0)}>
-            <Link className="mega-category-link" data-cat={c.slug} href={c.href} aria-haspopup="true" aria-expanded={expanded} aria-current={current?"page":undefined} onClick={()=>setOpenId(null)}>{c.name}</Link>
+          const hasMenu=c.columns.length>0;
+          const expanded=hasMenu&&c.slug===openId;
+          return <li key={c.slug} data-expanded={expanded||undefined}
+            onPointerEnter={e=>{if(e.pointerType!=="mouse") return; if(hasMenu) schedule(c.slug,openId===null?OPEN_DELAY:0); else schedule(null,0);}}
+            onFocusCapture={()=>{if(hasMenu) schedule(c.slug,0); else setOpenId(null);}}>
+            {hasMenu
+              ? <Link className="mega-category-link" data-cat={c.slug} href={c.href} aria-haspopup="true" aria-expanded={expanded} aria-current={current?"page":undefined} onClick={()=>setOpenId(null)}>{c.name}</Link>
+              : <a className="mega-category-link" data-cat={c.slug} href={c.href} aria-current={current?"page":undefined}>{c.name}</a>}
           </li>;
         })}
       </ul>
