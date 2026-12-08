@@ -1,6 +1,10 @@
 services:
   web:
     build: .
+    environment:
+      CLOUDFLARE_INCLUDE_PROCESS_ENV: "true"
+      OLLAMA_BASE_URL: "http://ollama:11434"
+      OLLAMA_MODEL: "qwen2.5:1.5b"
     container_name: elefun-pakkebygger
     ports:
       - "18085:8787"   # NAS host port; nginx on the Oracle VPS proxies to <nas-wg-ip>:18085
@@ -26,10 +30,6 @@ services:
       - "8787"
       - --inspector-port
       - "0"
-      - --var
-      - OLLAMA_BASE_URL:http://ollama:11434
-      - --var
-      - OLLAMA_MODEL:qwen2.5:1.5b
     restart: unless-stopped
 
   ollama:
