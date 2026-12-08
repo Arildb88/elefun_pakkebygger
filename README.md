@@ -23,6 +23,29 @@ Hvis du allerede har klonet prosjektet, hopp over `git clone` og bruk `cd` til p
 
 Ved lokal innlogging i utviklingsmiljøet kan du bruke `seedy@sites.test`.
 
+## Lokal AI-test med pakkeforslag
+
+Den vanlige kommandoen `corepack pnpm dev` starter prototypen, men starter ikke språkmodellen. AI-testen ligger i grenen `feature/lokal-pakkekonsulent-test`. Hvis du ikke allerede er på den grenen, hent den én gang:
+
+```sh
+git fetch origin
+git switch --track origin/feature/lokal-pakkekonsulent-test
+```
+
+Start så webappen og Ollama med Docker:
+
+```sh
+docker compose up -d --build
+docker compose exec ollama ollama pull qwen2.5:1.5b
+```
+
+Når modellnedlastingen er ferdig, åpne:
+
+- Pakkekonsulenten: [http://localhost:18085/assistent](http://localhost:18085/assistent)
+- Manuell gjennomgang: [http://localhost:18085/assistent/godkjenning](http://localhost:18085/assistent/godkjenning)
+
+Forslag og godkjenningsstatus lagres bare i nettleseren du bruker. Godkjenning publiserer ikke pakken og legger den ikke inn i pakkegeneratoren. Stopp tjenestene med `docker compose down`.
+
 ## Funksjoner
 
 - Elefun-inspirert grensesnitt med Elefun-logo/banner
