@@ -60,8 +60,8 @@ export default async function ElefunChrome({children}:{children:React.ReactNode}
             <h2>Handle</h2>
             <ul>
               <li><Link href="/">Pakkebygger</Link></li>
-              <li><Link href="/assistent">Pakkekonsulent (lokal AI-test)</Link></li>
-              <li><Link href="/assistent/godkjenning">Forslag til godkjenning</Link></li>
+              <li><a href="/assistent">Pakkekonsulent (lokal AI-test)</a></li>
+              <li><a href="/assistent/godkjenning">Forslag til godkjenning</a></li>
               <li><Link href="/sortiment">Hele sortimentet</Link></li>
               {CATEGORIES.map(c=><li key={c.slug}><a href={`/kategori/${c.slug}`}>{c.title}</a></li>)}
             </ul>

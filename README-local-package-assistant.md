@@ -2,7 +2,7 @@
 
 ## Hva som er lagt til
 
-- `/assistent`: kundeprofil og fritekst sendes til en språkmodell som kjører lokalt via Ollama.
+- `/assistent`: velg hovedkategori (bil, båt, fly, kameradrone eller FPV-drone), en tilgjengelig underkategori og budsjett. Ollama velger deretter en konkret modell og pakke blant de kompatibilitetskontrollerte alternativene.
 - `/api/pakkekonsulent`: lager bare alternativer fra gjennomgåtte kompatibilitetsregler, sender modellbeskrivelser og disse alternativene til Ollama, og kontrollerer at svaret peker på et av de tillatte alternativene.
 - `/assistent/godkjenning`: egen side der utkast kan leses, redigeres, velge et annet kontrollert pakkealternativ, godkjennes, avvises eller slettes.
 - Utkast og godkjenningsstatus lagres i `localStorage` i nettleseren. Dette er en enkel prototype for én nettleser, ikke et delt administrasjonssystem.
@@ -19,7 +19,7 @@ docker compose up -d --build
 docker compose exec ollama ollama pull qwen2.5:1.5b
 ```
 
-Vent til modellnedlastingen er ferdig. Åpne `http://localhost:18085/assistent` og lag et utkast. Les, endre eller godkjenn det på `http://localhost:18085/assistent/godkjenning`.
+Vent til modellnedlastingen er ferdig. Åpne `http://localhost:18085/assistent`, velg hovedkategori og eventuelt underkategori, og lag et utkast. Les, endre eller godkjenn det på `http://localhost:18085/assistent/godkjenning`.
 
 Compose bruker `qwen2.5:1.5b` som standard. Modellen kan endres i argumentene `OLLAMA_MODEL` i `docker-compose.yml`; for en mindre nedlasting kan `qwen2.5:0.5b` brukes, men svarene kan bli svakere. Ollama beholder modellfilene i Docker-volumet `ollama-models`.
 

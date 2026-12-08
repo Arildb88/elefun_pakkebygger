@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, CircleAlert, Trash2, X } from "lucide-react";
 import { ASSISTANT_DRAFTS_KEY, type AssistantCandidate, type AssistantDraft } from "@/lib/local-assistant-types";
@@ -39,7 +38,7 @@ export default function AssistantReviewClient() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">
-      <Link href="/assistent" className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-[#116ba0] hover:underline"><ArrowLeft size={16} /> Til pakkekonsulenten</Link>
+      <a href="/assistent" className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-[#116ba0] hover:underline"><ArrowLeft size={16} /> Til pakkekonsulenten</a>
       <div className="mb-7 rounded-2xl bg-[#116ba0] p-6 text-white md:p-9">
         <p className="text-sm font-bold uppercase tracking-wide text-white/75">Manuell kontroll</p>
         <h1 className="mt-2 text-3xl font-bold md:text-4xl">Forslag til godkjenning</h1>
@@ -60,7 +59,7 @@ export default function AssistantReviewClient() {
           <CircleAlert size={30} className="mx-auto mb-3 text-slate-500" />
           <h2 className="text-xl font-bold text-slate-900">Ingen forslag å vise</h2>
           <p className="mt-2 text-slate-600">Lag et forslag i pakkekonsulenten. Utkastene lagres lokalt i denne nettleseren.</p>
-          <Link href="/assistent" className="mt-4 inline-flex rounded-lg bg-[#116ba0] px-4 py-3 font-bold text-white">Lag et forslag</Link>
+          <a href="/assistent" className="mt-4 inline-flex rounded-lg bg-[#116ba0] px-4 py-3 font-bold text-white">Lag et forslag</a>
         </div>
       ) : (
         <div className="space-y-6">
@@ -69,7 +68,7 @@ export default function AssistantReviewClient() {
             return (
               <article key={draft.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><p className="text-xs font-bold uppercase tracking-wide text-[#116ba0]">Utkast fra {draft.model} · {new Date(draft.createdAt).toLocaleString("nb-NO")}</p><h2 className="mt-1 text-xl font-bold">{draft.customer.vehicleName}</h2></div>
+                  <div><p className="text-xs font-bold uppercase tracking-wide text-[#116ba0]">Utkast fra {draft.model} · {new Date(draft.createdAt).toLocaleString("nb-NO")}</p><h2 className="mt-1 text-xl font-bold">{chosen?.vehicleName ?? draft.customer.vehicleName}</h2><p className="text-sm text-slate-600">{draft.customer.categoryLabel}{draft.customer.subcategory ? ` · ${draft.customer.subcategory}` : ""}</p></div>
                   <span className={draft.status === "waiting" ? "rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950" : draft.status === "approved" ? "rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-950" : "rounded-full bg-slate-200 px-3 py-1 text-xs font-bold text-slate-800"}>
                     {draft.status === "waiting" ? "Venter på godkjenning" : draft.status === "approved" ? "Godkjent lokalt" : "Avvist"}
                   </span>
@@ -92,7 +91,7 @@ export default function AssistantReviewClient() {
                 {draft.alternatives.length > 1 && (
                   <label className="mt-5 block text-sm font-semibold text-slate-800">Pakkealternativ
                     <select value={chosen?.id ?? ""} onChange={(e) => update(draft.id, { selectedCandidateId: e.target.value })} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base">
-                      {draft.alternatives.map((candidate, index) => <option key={candidate.id} value={candidate.id}>Alternativ {index + 1} · {money(candidate.total)} · {candidate.compatibility === "CONFIRMED" ? "bekreftet" : "gjennomgått"}</option>)}
+                      {draft.alternatives.map((candidate, index) => <option key={candidate.id} value={candidate.id}>Alternativ {index + 1}: {candidate.vehicleName} · {money(candidate.total)} · {candidate.compatibility === "CONFIRMED" ? "bekreftet" : "gjennomgått"}</option>)}
                     </select>
                   </label>
                 )}

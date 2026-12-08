@@ -8,6 +8,8 @@ export type AssistantLine = {
 
 export type AssistantCandidate = {
   id: string;
+  vehicleId: string;
+  vehicleName: string;
   total: number;
   lines: AssistantLine[];
   compatibility: "CONFIRMED" | "RULE_DERIVED";
@@ -21,6 +23,9 @@ export type AssistantDraft = {
   title: string;
   summary: string;
   customer: {
+    vehicleType: string;
+    categoryLabel: string;
+    subcategory: string;
     vehicleName: string;
     budget: number;
     experience: string;
