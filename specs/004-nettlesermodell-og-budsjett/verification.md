@@ -219,3 +219,16 @@ Funn underveis:
 - Prompten ble for lang med alle FPV-modellene. Nå maks 7 alternativer, modellen selv står ikke i delelisten, og kortere beskrivelser. Lengste prompt med batteriønske og 1 000 tegn beskrivelse er under 7 000 tegn (test).
 
 Manuelt gjenstår: se batterilinjen på pakkekortet og at AI-teksten gjengir tallene.
+
+## T-14 rettelse: rimeligste pakke med batteriønske
+
+Funn fra test på NAS: med «30 min flytid» ble det ikke lagt til batterier i den rimeligste pakken. Årsak: minsteprisen og «Vis rimeligste pakke» brukte den rimeligste av alle pakker, og det var nettopp pakkene som ikke kan få flere batterier (Tinyhawk Lite med medfølgende batteri, eller modeller uten tidsanslag).
+
+| Kontroll | Resultat |
+|---|---|
+| `tsc --noEmit`, build (exit 0) | OK |
+| `node --test` (4 filer) | 69 bestått, 1 feilet (gammel Helikopter-test) |
+| Whoop, 30 min, 100 kr (API) | Over budsjett, minstepris 4 425 kr: Air65 II med 5 batterier, ca. 31 min (AC-27) |
+| Whoop, 30 min, 4 000 kr (bare kit passer) | Over budsjett med samme minstepris, ikke kitet (AC-27) |
+| Whoop, 30 min, 4 425 kr | Pakker vises; språkmodellen får bare pakkene som oppfyller ønsket (test) |
+| Fly, 60 min (ingen kan oppfylle) | Pakkene vises med merknad, rimeligste med merknad (test) |

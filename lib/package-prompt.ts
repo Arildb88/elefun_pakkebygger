@@ -32,8 +32,11 @@ const CAUTION_CHARS = 100;
  * candidates are sorted by price), spread evenly over the price range when there are more than `max`.
  */
 export function selectPromptCandidates(candidates: AssistantCandidate[], max = MAX_PROMPT_OPTIONS) {
+  // With a battery request, the model only chooses among packages that meet it, when there are any (FR-25).
+  const meeting = candidates.filter((candidate) => !candidate.batteryPlan?.note);
+  const pool = meeting.length ? meeting : candidates;
   const seen = new Set<string>();
-  const perVehicle = candidates.filter((candidate) => !seen.has(candidate.vehicleId) && !!seen.add(candidate.vehicleId));
+  const perVehicle = pool.filter((candidate) => !seen.has(candidate.vehicleId) && !!seen.add(candidate.vehicleId));
   if (perVehicle.length <= max) return perVehicle;
   const step = (perVehicle.length - 1) / (max - 1);
   return Array.from({ length: max }, (_, index) => perVehicle[Math.round(index * step)]);

@@ -49,7 +49,7 @@ test('an empty candidate list has no cheapest package',()=>{assert.deepEqual(spl
 
 test('prompt offers only within-budget packages, one per model, and fits a small browser model',()=>{
   for(const request of [undefined,{batteries:6,minutes:45}])for(const type of types){const candidates=makeCategoryCandidates(products,type,'',request);
-    for(const budget of [candidates[0].total,candidates.at(-1).total]){const {within}=splitByBudget(candidates,budget);
+    for(const budget of [splitByBudget(candidates,0).cheapest.total,candidates.at(-1).total]){const {within}=splitByBudget(candidates,budget);
       const prompt=buildConsultantPrompt({categoryLabel:'X',subcategory:'',budget,experience:'Nybegynner',ageGroup:'Voksen',needs:'x'.repeat(1000),batteries:request?.batteries,targetMinutes:request?.minutes},promptOptions(within,products));
       const data=JSON.parse(prompt.split('\n\n').at(-1));const ids=data.options.map(o=>o.id);
       assert.ok(ids.length>=1&&ids.length<=7,type);
@@ -154,4 +154,26 @@ test('packages that meet the battery request come before those that cannot (FR-2
   const firstUnmet=sorted.findIndex(c=>c.batteryPlan?.note);
   assert.ok(firstUnmet>0,'some packages meet the request and come first');
   assert.ok(sorted.slice(firstUnmet).every(c=>c.batteryPlan?.note));
+});
+
+test('with a battery request, the minimum price is for a package that meets it (AC-27)',()=>{
+  const request={batteries:null,minutes:30};const asked=makeCategoryCandidates(products,'fpv','Whoop',request);
+  const {within,cheapest}=splitByBudget(asked,100);
+  assert.deepEqual(within,[]);
+  assert.ok(cheapest.batteryPlan.batteries>0&&!cheapest.batteryPlan.note,cheapest.vehicleName);
+  // A budget that only covers a kit that cannot get more batteries gives the over-budget notice, not that kit.
+  const kitOnly=asked.filter(c=>c.batteryPlan.note).map(c=>c.total).sort((a,b)=>a-b)[0];
+  assert.ok(kitOnly<cheapest.total);
+  assert.deepEqual(splitByBudget(asked,kitOnly).within,[]);
+  assert.ok(splitByBudget(asked,cheapest.total).within.some(c=>!c.batteryPlan.note));
+  // When no package can meet the request (no time data), the cheapest package is still offered, with its note.
+  const planes=makeCategoryCandidates(products,'plane','',{batteries:null,minutes:60});
+  const p=splitByBudget(planes,1e6);assert.ok(p.within.length>0);assert.match(p.cheapest.batteryPlan.note,/kan ikke anslås/);
+});
+
+test('the model only chooses among packages that meet the battery request when some do',()=>{
+  const asked=makeCategoryCandidates(products,'fpv','Whoop',{batteries:null,minutes:30});
+  const {within}=splitByBudget(asked,splitByBudget(asked,0).cheapest.total);
+  assert.ok(within.some(c=>c.batteryPlan.note),'a kit that cannot meet it is within the budget');
+  for(const o of promptOptions(within,products))assert.ok(!within.find(c=>c.id===o.id).batteryPlan.note,o.id);
 });

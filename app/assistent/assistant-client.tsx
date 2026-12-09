@@ -433,7 +433,7 @@ function OverBudgetNotice({ result, showCheapest, onToggleCheapest, onUseMinimum
         <TriangleAlert size={20} aria-hidden />
         <div>
           <h2 className="font-sans text-base font-semibold tracking-normal">Ingen pakker innenfor <span className="price">{money(result.customer.budget)}</span></h2>
-          <p className="mt-1">Rimeligste kompatible pakke i {categoryText(result.customer)}{result.customer.batteries || result.customer.targetMinutes ? ", med batteriene du ba om," : ""} koster <strong className="price">{money(result.minimumTotal)}</strong>.</p>
+          <p className="mt-1">Rimeligste kompatible pakke i {categoryText(result.customer)}{(result.customer.batteries || result.customer.targetMinutes) && !result.cheapest.batteryPlan?.note ? ", med batteriene du ba om," : ""} koster <strong className="price">{money(result.minimumTotal)}</strong>.</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

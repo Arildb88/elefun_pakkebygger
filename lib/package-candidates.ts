@@ -103,11 +103,22 @@ export function sortByClosestToBudget(candidates: AssistantCandidate[], budget: 
 }
 
 /** The budget is an absolute upper limit: `within` never holds a package above it. */
+/** A package that does what the customer asked for: no request, or a battery plan without a «cannot» note (FR-25). */
+export const meetsBatteryRequest = (candidate: AssistantCandidate) => !candidate.batteryPlan?.note;
+
+/**
+ * Packages within the budget, and the cheapest package for the minimum-price notice (FR-02).
+ * With a battery request, the cheapest is the cheapest package that meets it; if one can meet it but none of
+ * those fit the budget, nothing is "within", so the customer sees the minimum price for what they asked (FR-25).
+ */
 export function splitByBudget(candidates: AssistantCandidate[], budget: number) {
-  const within = candidates.filter((candidate) => candidate.total <= budget);
-  const cheapest = candidates.reduce<AssistantCandidate | undefined>(
+  const meeting = candidates.filter(meetsBatteryRequest);
+  const pool = meeting.length ? meeting : candidates;
+  const cheapest = pool.reduce<AssistantCandidate | undefined>(
     (best, candidate) => (!best || candidate.total < best.total ? candidate : best),
     undefined,
   );
+  const within = candidates.filter((candidate) => candidate.total <= budget);
+  if (meeting.length && !within.some(meetsBatteryRequest)) return { within: [], cheapest };
   return { within, cheapest };
 }
