@@ -516,7 +516,7 @@
   "70433": {
     "batteryIds": [
       "69200",
-      "72405"
+      "67444"
     ],
     "chargerIds": [
       "63893",
@@ -784,7 +784,10 @@
       ],
       "noneLabel": "Jeg har allerede en ELRS-radio på 2,4 GHz",
       "note": "Dronen bruker ELRS. Radioen må også bruke ELRS på 2,4 GHz. Batterier til radioen (2 × 18650) kommer i tillegg."
-    }
+    },
+    "cautions": [
+      "Ifølge Elefun kobles VIFLY-ladebrettet til en balanselader med balanseledning og XT60-kabel. Den laderen er ikke med i pakken."
+    ]
   },
   "73853": {
     "batteryIds": [

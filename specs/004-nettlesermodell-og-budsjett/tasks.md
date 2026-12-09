@@ -44,3 +44,5 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - `fpv:whoop` i `data/catalog-snapshot.json` og `class: whoop` i `data/fpv-specs.json`; ny katalogrevisjon i `lib/catalog.ts` så databasen på NAS-en oppdateres.
 - [x] T-12 Flere FPV-modeller (FR-21)
   - Produkter, bilder og kilder i `catalog-snapshot.json`, `product-image-sources.json`, `fpv-specs.json`; regler og kildelenker i `model-accessories.json` og `compatibility-evidence.json`; kilder i `docs/research/elefun-sources.md`; ny katalogrevisjon.
+- [x] T-13 Rette Air75 II-lader og Nazgul F5-batteri (FR-22)
+  - Forbehold om hovedlader på 73850; 72405 byttes med 67444 på 70433. Tester oppdateres.

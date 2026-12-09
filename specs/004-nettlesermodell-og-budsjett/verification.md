@@ -178,3 +178,15 @@ Kildene er lest fra Elefuns produktsider 9. desember 2026 (se `docs/research/ele
 | Katalogrevisjon | `elefun-fpv-catalog-2026-12-09-v3`, så databasen på NAS-en får de nye produktene. |
 
 Ikke lagt til: Mobula7 Analog 1S (batterikontakt ikke oppgitt), Mobula7 O4 68567 og Cinelog30 V2 (utgått).
+
+## T-13 Rette Air75 II-lader og Nazgul F5-batteri
+
+| Kontroll | Resultat |
+|---|---|
+| `tsc --noEmit`, build (exit 0) | OK |
+| `node --test` (4 filer) | 60 bestått, 1 feilet (gammel Helikopter-test) |
+| Air75 II og Air65 II | `CONDITIONAL` med ladebrett-forbeholdet, kan legges i handlevogn (AC-22, test) |
+| Nazgul Evoque F5 | Batterivalg 69200 (1500 mAh) og 67444 (1480 mAh), begge 6S XT60 (AC-22, test) |
+| Sortering | Testet med blandet liste (biler kontrollert + FPV betinget), siden alle FPV-pakker nå har forbehold (AC-19) |
+
+- Testen «Air75 II har ingen åpne punkter» er erstattet med testen for ladebrett-forbeholdet.

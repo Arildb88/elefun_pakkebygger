@@ -70,7 +70,9 @@ test('conditional packages are offered with their open points, after the fully c
   const freestyle=makeCategoryCandidates(products,'fpv','Freestyle');
   assert.ok(freestyle.length>0,'freestyle packages');
   for(const c of freestyle){assert.ok(['CONFIRMED','RULE_DERIVED','CONDITIONAL'].includes(c.compatibility));if(c.compatibility==='CONDITIONAL')assert.ok(c.cautions.length>0,c.id);}
-  const all=makeCategoryCandidates(products,'fpv','');
+  // Cars are fully checked, FPV packages all have open points: a mixed list must show the checked ones first.
+  const all=[...makeCategoryCandidates(products,'car',''),...freestyle];
+  assert.ok(all.some(c=>c.compatibility!=='CONDITIONAL'),'mixed list');
   const budget=Math.max(...all.map(c=>c.total));
   const sorted=sortByClosestToBudget(all,budget);
   const firstConditional=sorted.findIndex(c=>c.compatibility==='CONDITIONAL');

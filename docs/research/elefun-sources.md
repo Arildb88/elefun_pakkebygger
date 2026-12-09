@@ -133,3 +133,8 @@ Pris, produkt-ID og navn er lest fra sidenes `dataLayer` (`item_id`, `item_name`
   - Lader: [ISDT 608AC](https://www.elefun.no/vare-46578/computerlader-isdt-608ac-smart-charger-50w-200w-8a) har XT60-tilkobling og leveres uten ladekabel, så [Bronto XT60 til XT30](https://www.elefun.no/vare-69438/ladekabel-overganger-bronto-xt60-til-xt30) er med i pakken.
   - Forbehold: O4 Wide står ikke i DJIs brilleoppgave.
 - Ikke lagt til: [Mobula7 Analog 1S](https://www.elefun.no/vare-58029/fpv-race-drone-happymodel-mobula7-analog-micro-1s-whoop-elrs) (58029) fordi batterikontakten ikke er oppgitt. Mobula7 O4 (68567) og GEP RC Cinelog30 V2 (73642) er utgått hos Elefun.
+
+## Rettelser i FPV-oppsett (9. desember 2026)
+
+- **Air75 II (73850):** [VIFLY-ladebrettet](https://www.elefun.no/vare-61728/lader-lipo-vifly-whoop-series-charging-board-1s) kobles ifølge Elefun til en lader med balanseledning og XT60-kabel. Den laderen er ikke i pakken, så Air75 II har nå samme forbehold som Air65 II og er «Passer med forbehold».
+- **Nazgul Evoque F5 (70433):** Elefun anbefaler 6S 1300–1500 mAh. [6S 2200 mAh Tattu R-Line 5](https://www.elefun.no/vare-72405/batteri-lipo-6s-2200mah-150c-gens-ace-tattu-r-line-5-xt60) beskrives som «perfekt for 7" droner» og er fjernet fra denne dronen (den brukes fortsatt til CineLR 7). I stedet: [Tattu R-Line 5.0 6S 1480 mAh](https://www.elefun.no/vare-67444/batteri-lipo-6s-1480mah-150c-gens-ace-tattu-r-line-50).
