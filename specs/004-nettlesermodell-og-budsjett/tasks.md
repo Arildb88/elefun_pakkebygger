@@ -9,7 +9,7 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - Flytt prompten til `lib/package-prompt.ts`; fjern «velg det rimeligste hvis ingen passer».
   - Ruten svarer `status: "ok"` med kandidater innenfor budsjett og ferdig prompt, eller `status: "over-budget"` med `minimumTotal` og `cheapest`. Ingen Ollama-kall.
   - Tester: `tests/package-candidates.test.cjs`.
-- [ ] T-02 Nettlesermodell med WebLLM (FR-03, FR-04, FR-06)
+- [x] T-02 Nettlesermodell med WebLLM (FR-03, FR-04, FR-06)
   - `@mlc-ai/web-llm`, `lib/browser-llm.ts`: WebGPU-sjekk, cache-sjekk, nedlasting med fremdrift, generering med JSON-svar.
 - [ ] T-03 Kundeflate i `/assistent` (FR-02, FR-04, FR-05, FR-06)
   - Modellkort med samtykke og fremdrift, budsjettvarsel med «Vis rimeligste pakke» og «Bruk … kr som budsjett», validering av modellsvar, lagring av utkast.

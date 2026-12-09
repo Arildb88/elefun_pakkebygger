@@ -10,20 +10,31 @@ export type ConsultantProfile = {
   needs: string;
 };
 
+/** Small browser models have a 4 096-token window and run on the customer's GPU, so the prompt stays short. */
+export const MAX_PROMPT_OPTIONS = 8;
+const DESCRIPTION_CHARS = 280;
+
+/**
+ * Picks which packages the model chooses between: one per model (its cheapest package, since
+ * candidates are sorted by price), spread evenly over the price range when there are more than `max`.
+ */
+export function selectPromptCandidates(candidates: AssistantCandidate[], max = MAX_PROMPT_OPTIONS) {
+  const seen = new Set<string>();
+  const perVehicle = candidates.filter((candidate) => !seen.has(candidate.vehicleId) && !!seen.add(candidate.vehicleId));
+  if (perVehicle.length <= max) return perVehicle;
+  const step = (perVehicle.length - 1) / (max - 1);
+  return Array.from({ length: max }, (_, index) => perVehicle[Math.round(index * step)]);
+}
+
 /** What the language model sees for each allowed package: catalog data only, nothing invented. */
 export function promptOptions(candidates: AssistantCandidate[], products: CatalogProduct[]) {
-  return candidates.map((candidate) => ({
+  return selectPromptCandidates(candidates).map((candidate) => ({
     id: candidate.id,
     model: candidate.vehicleName,
+    description: (products.find((product) => product.id === candidate.vehicleId)?.description ?? "").replace(/\s+/g, " ").slice(0, DESCRIPTION_CHARS),
     total: candidate.total,
-    parts: candidate.lines.map((line) => ({
-      name: line.name,
-      quantity: line.quantity,
-      price: line.price,
-      description: (products.find((product) => product.id === line.productId)?.description ?? "").slice(0, 500),
-    })),
+    parts: candidate.lines.map((line) => `${line.quantity} × ${line.name}`),
     compatibility: candidate.compatibility,
-    evidence: candidate.evidence,
   }));
 }
 

@@ -44,10 +44,15 @@ test('subcategory minimum reflects only that subcategory',()=>{
 
 test('an empty candidate list has no cheapest package',()=>{assert.deepEqual(splitByBudget([],5000),{within:[],cheapest:undefined});});
 
-test('prompt contains only the allowed options and no fallback above the budget',()=>{
-  const candidates=makeCategoryCandidates(products,types[0],'');const {within}=splitByBudget(candidates,candidates[0].total);
-  const prompt=buildConsultantPrompt({categoryLabel:'X',subcategory:'',budget:candidates[0].total,experience:'Nybegynner',ageGroup:'Voksen',needs:''},promptOptions(within,products));
-  const data=JSON.parse(prompt.split('\n\n').at(-1));
-  assert.deepEqual(data.options.map(o=>o.id),within.map(c=>c.id));
-  assert.doesNotMatch(prompt,/rimeligste alternativet/);
+test('prompt offers only within-budget packages, one per model, and fits a small browser model',()=>{
+  for(const type of types){const candidates=makeCategoryCandidates(products,type,'');
+    for(const budget of [candidates[0].total,candidates.at(-1).total]){const {within}=splitByBudget(candidates,budget);
+      const prompt=buildConsultantPrompt({categoryLabel:'X',subcategory:'',budget,experience:'Nybegynner',ageGroup:'Voksen',needs:'x'.repeat(1000)},promptOptions(within,products));
+      const data=JSON.parse(prompt.split('\n\n').at(-1));const ids=data.options.map(o=>o.id);
+      assert.ok(ids.length>=1&&ids.length<=8,type);
+      for(const id of ids)assert.ok(within.some(c=>c.id===id),type+' '+id);
+      assert.equal(new Set(data.options.map(o=>o.model)).size,ids.length,type);
+      // ~3 characters per token for Norwegian JSON keeps this well under the 4 096-token window.
+      assert.ok(prompt.length<7000,`${type}: ${prompt.length}`);
+      assert.doesNotMatch(prompt,/rimeligste alternativet/);}}
 });
