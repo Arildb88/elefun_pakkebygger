@@ -77,3 +77,8 @@ test('conditional packages are offered with their open points, after the fully c
   assert.ok(firstConditional>0,'checked packages come first');
   assert.ok(sorted.slice(firstConditional).every(c=>c.compatibility==='CONDITIONAL'));
 });
+
+test('Tinyhawk III Plus is a whoop, not a 5-inch freestyle (FR-20)',()=>{
+  assert.ok(!makeCategoryCandidates(products,'fpv','Freestyle').some(c=>c.vehicleId==='61677'));
+  assert.ok(makeCategoryCandidates(products,'fpv','Whoop').some(c=>c.vehicleId==='61677'));
+});

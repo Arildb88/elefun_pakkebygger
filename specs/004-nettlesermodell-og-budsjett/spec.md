@@ -27,6 +27,7 @@ Utenfor scope: kundens egen Ollama-installasjon, innlogging i appen (tilgangen s
 - FR-17: Ferdige pakker lagres på serveren (NAS) i SQLite-databasen (D1 lokalt i wrangler, i volumet `wrangler-state`), ikke i kundens nettleser. Det gjelder hvert AI-forslag og hver pakke kunden legger i handlevognen fra pakkekonsulenten. Legges AI-forslagets pakke i handlevognen, merkes det samme utkastet «lagt i handlevogn» i stedet for å lage en ny rad. Adminsiden leser og endrer utkastene via serveren, så de vises uansett hvilken maskin kunden brukte. Pakker fra pakkebyggeren på forsiden lagres ikke.
 - FR-18: Serveren stoler ikke på pakke og pris fra nettleseren. Ved lagring regner den ut pakkene innenfor budsjettet på nytt fra katalogen (`lib/compatibility.ts`) og lagrer bare en pakke-ID som finnes blant dem. Tittel og begrunnelse kortes ned (120 / 1000 tegn).
 - FR-19: Pakkekonsulenten tar med pakker med status `CONDITIONAL` (passer med forbehold), ikke bare `CONFIRMED` og `RULE_DERIVED`. `UNKNOWN` og `INCOMPATIBLE` tas aldri med. En betinget pakke vises med varselmerket «Passer med forbehold» og forbeholdene synlige på pakkekortet (ikke skjult under «Se innhold»), både for kunden og på adminsiden. I lister kommer fullt kontrollerte pakker først, deretter betingede, hver gruppe nærmest budsjettet først. Språkmodellen får vite hvilke pakker som har forbehold, foretrekker kontrollerte pakker når de passer like godt, og må nevne i begrunnelsen at kunden må sjekke forbeholdene. Budsjettet er fortsatt en absolutt grense (FR-01).
+- FR-20: EMAX Tinyhawk III Plus (61677) er en whoop, ikke en 5-tommers freestyle-drone. Elefun beskriver den som «Analog freestyle-whoop» med to 1S 650 mAh-batterier ([kilde](https://www.elefun.no/vare-61677/fpv-race-drone-emax-tinyhawk-iii-plus-freestyle-bnf-analog-elrs)). Den klassifiseres som whoop i katalogen og i `data/fpv-specs.json`, og vises under Whoop. Freestyle betyr 5-tommers.
 
 ## Akseptansekriterier
 - AC-01: Gitt budsjett 100 kr i en kategori der rimeligste pakke koster mer, når kunden ber om forslag, så vises varsel med laveste pris, og språkmodellen kalles ikke.
@@ -47,6 +48,7 @@ Utenfor scope: kundens egen Ollama-installasjon, innlogging i appen (tilgangen s
 - AC-16: Gitt en lagringsforespørsel med en pakke-ID som ikke finnes innenfor budsjettet, så avviser serveren den (422), og ingenting lagres.
 - AC-17: Gitt at containeren bygges på nytt, så finnes de lagrede utkastene fortsatt.
 - AC-18: Gitt FPV-drone + Freestyle og et budsjett over rimeligste freestyle-pakke, så vises pakker merket «Passer med forbehold» med forbeholdene synlige, og ingen pakke over budsjettet.
+- AC-20: Gitt FPV-drone + Freestyle, så finnes ingen Tinyhawk-pakke. Gitt Whoop, så finnes Tinyhawk III Plus.
 - AC-19: Gitt FPV-drone uten underkategori, så kommer whoop-pakkene (kontrollert) før de betingede pakkene.
 
 ## Beslutninger gruppa må ta stilling til

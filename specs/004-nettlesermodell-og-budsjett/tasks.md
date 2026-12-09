@@ -40,3 +40,5 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - `makeModelCandidates` tar med `CONDITIONAL` og lagrer forbeholdene (`cautions`) på kandidaten.
   - `sortByClosestToBudget`: kontrollerte før betingede.
   - Pakkekortet viser varselmerke og forbehold; prompten merker betingede pakker.
+- [x] T-11 Tinyhawk III Plus som whoop (FR-20)
+  - `fpv:whoop` i `data/catalog-snapshot.json` og `class: whoop` i `data/fpv-specs.json`; ny katalogrevisjon i `lib/catalog.ts` så databasen på NAS-en oppdateres.
