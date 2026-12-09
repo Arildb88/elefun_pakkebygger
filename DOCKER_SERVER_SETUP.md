@@ -15,15 +15,17 @@ Serveren kjører bare webappen. Språkmodellen i pakkekonsulenten kjører i hver
 
 ### HTTPS er påkrevd for språkmodellen
 
-Nettlesere tillater WebGPU og modellagring bare over HTTPS eller `localhost`. Pek reverse proxyen (nginx på VPS-en, eller Synologys innebygde reverse proxy med Let's Encrypt-sertifikat) mot `<SERVER-IP>:18085`.
+Nettlesere tillater WebGPU, flertrådet WebAssembly og modellagring bare over HTTPS eller `localhost`. Pek reverse proxyen (nginx på VPS-en, eller Synologys innebygde reverse proxy med Let's Encrypt-sertifikat) mot `<SERVER-IP>:18085`.
 
 Hvis proxyen setter en Content-Security-Policy, må den tillate at nettleseren henter modellen:
 
 ```text
-connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com;
+connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com https://cdn.jsdelivr.net;
 ```
 
-Appen setter ingen CSP selv.
+Appen setter ingen CSP selv. `cdn.jsdelivr.net` brukes av CPU-modellen på nettlesere som trenger en kompatibel WebAssembly-versjon (f.eks. Safari).
+
+Proxyen må sende videre headerne `Cross-Origin-Opener-Policy` og `Cross-Origin-Embedder-Policy` som appen setter på `/assistent`. Uten dem fungerer CPU-modellen fortsatt, men med én prosessorkjerne. Sjekk med `curl -sI https://<DOMENE>/assistent | grep -i cross-origin`.
 
 Hurtigtest uten proxy: lag en SSH-tunnel fra PC-en (`ssh -L 18085:localhost:18085 <bruker>@<SERVER-IP>`) og åpne `http://localhost:18085/assistent` på PC-en.
 
@@ -101,7 +103,7 @@ curl -s -X POST http://localhost:18085/api/pakkekonsulent -H 'content-type: appl
 Vanlige årsaker til feil:
 
 - **«Siden må åpnes over en sikker tilkobling»:** siden er åpnet over `http://<IP>`. Bruk HTTPS-adressen via proxyen, eller en SSH-tunnel til `localhost`.
-- **«Nettleseren din støtter ikke WebGPU»:** bruk nyere Chrome/Edge, Safari 26 eller nyere Firefox på Windows. Pakkene innenfor budsjettet vises fortsatt.
+- **Modellen kjører på prosessoren og er treg:** maskinen eller nettleseren mangler WebGPU. Det er forventet på rimelige PC-er. Står det «én prosessorkjerne», mangler COOP/COEP-headerne (se over).
 - **Nedlastingen stopper eller feiler:** sjekk at nettleseren når `huggingface.co` og `raw.githubusercontent.com`, og at en eventuell CSP i proxyen tillater dem.
 - **Nettsiden åpner ikke fra en annen PC:** kontroller proxyen, at TCP-port `18085` er åpen for den, og nettverkstilgangen.
 - **Endret Compose-fil ser ikke ut til å gjelde:** kjør `docker compose up -d --build --force-recreate web`.

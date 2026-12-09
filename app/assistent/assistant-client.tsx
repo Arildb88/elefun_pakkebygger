@@ -10,13 +10,13 @@ import { rules } from "@/lib/compatibility";
 import { sortByClosestToBudget } from "@/lib/package-candidates";
 import { ASSISTANT_DRAFTS_KEY, type AssistantCandidate, type AssistantDraft, type ConsultantCustomer, type ConsultantResponse } from "@/lib/local-assistant-types";
 import {
-  BROWSER_MODELS,
-  DEFAULT_BROWSER_MODEL,
+  availableModels,
   checkBrowserSupport,
-  generateAnswer,
+  defaultModelFor,
+  findModel,
   isModelCached,
   loadModel,
-  type BrowserModelId,
+  type BrowserModel,
   type BrowserSupport,
 } from "@/lib/browser-llm";
 
@@ -34,12 +34,12 @@ const fieldClass = "mt-1.5 block w-full rounded-lg border border-[var(--line-str
 const hintClass = "mt-1 block text-[13px] font-normal text-[var(--ink-3)]";
 
 /** Asks the browser model to pick among the server's packages; anything outside that list is rejected (FR-06). */
-async function draftFromModel(result: OkResult, modelId: BrowserModelId, onProgress: (progress: number, text: string) => void): Promise<AssistantDraft> {
-  const engine = await loadModel(modelId, onProgress);
+async function draftFromModel(result: OkResult, model: BrowserModel, onProgress: (progress: number, text: string) => void): Promise<AssistantDraft> {
+  const engine = await loadModel(model, onProgress);
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     let answer;
     try {
-      answer = await generateAnswer(engine, result.prompt);
+      answer = await engine.generate(result.prompt, result.optionIds);
     } catch {
       continue;
     }
@@ -49,7 +49,7 @@ async function draftFromModel(result: OkResult, modelId: BrowserModelId, onProgr
     return {
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
-      model: modelId,
+      model: model.id,
       title: answer.title.slice(0, 120),
       summary: answer.summary.slice(0, 1000),
       customer: { ...result.customer, vehicleName: selected.vehicleName },
@@ -81,7 +81,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
   const [needs, setNeeds] = useState("");
 
   const [support, setSupport] = useState<BrowserSupport | null>(null);
-  const [modelId, setModelId] = useState<BrowserModelId>(DEFAULT_BROWSER_MODEL);
+  const [modelId, setModelId] = useState("");
   const [modelState, setModelState] = useState<ModelState>("unknown");
   const [progress, setProgress] = useState({ value: 0, text: "" });
 
@@ -92,25 +92,29 @@ export default function AssistantClient({ products }: { products: CatalogProduct
   const [showCheapest, setShowCheapest] = useState(false);
   // Packages found while the model was not available yet; used when the customer downloads it.
   const [pending, setPending] = useState<OkResult | null>(null);
-  const loadedModel = useRef<BrowserModelId | null>(null);
+  const loadedModel = useRef<string | null>(null);
 
   const modelUsable = modelState === "cached" || modelState === "ready";
   const busy = phase !== "" || modelState === "loading";
 
   useEffect(() => {
     let active = true;
-    checkBrowserSupport().then((result) => active && setSupport(result));
+    checkBrowserSupport().then((result) => {
+      if (!active) return;
+      setSupport(result);
+      setModelId(defaultModelFor(result).id);
+    });
     return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (!support?.ok) return;
+    if (!support?.ok || !modelId) return;
     let active = true;
     if (loadedModel.current === modelId) {
       setModelState("ready");
     } else {
       setModelState("unknown");
-      isModelCached(modelId).then((cached) => active && setModelState(cached ? "cached" : "not-downloaded"));
+      isModelCached(findModel(modelId)).then((cached) => active && setModelState(cached ? "cached" : "not-downloaded"));
     }
     return () => { active = false; };
   }, [modelId, support]);
@@ -154,7 +158,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
     setPhase("writing");
     setModelState((state) => (state === "ready" ? state : "loading"));
     try {
-      const created = await draftFromModel(result, modelId, reportProgress);
+      const created = await draftFromModel(result, findModel(modelId), reportProgress);
       loadedModel.current = modelId;
       setModelState("ready");
       saveDraft(created);
@@ -225,7 +229,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
     }
     setModelState("loading");
     try {
-      await loadModel(modelId, reportProgress);
+      await loadModel(findModel(modelId), reportProgress);
       loadedModel.current = modelId;
       setModelState("ready");
     } catch (reason) {
@@ -281,7 +285,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
             </label>
             <button type="submit" disabled={busy || !categories.length} className="btn-build w-full disabled:cursor-wait disabled:opacity-70">
               {busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : <Sparkles size={18} aria-hidden />}
-              {phase === "searching" ? "Finner pakker …" : phase === "writing" ? "Skriver forslag …" : modelState === "loading" ? "Laster språkmodell …" : "Finn pakker"}
+              {phase === "searching" ? "Finner pakker …" : phase === "writing" ? (findModel(modelId).backend === "cpu" ? "Skriver forslag … (kan ta 1–2 min)" : "Skriver forslag …") : modelState === "loading" ? "Laster språkmodell …" : "Finn pakker"}
             </button>
             {error && <p role="alert" className="note note-warn !mt-0">{error}</p>}
             {!categories.length && <p className="text-sm text-[var(--warn-ink)]">Fant ingen kategorier med modeller og gjennomgåtte kompatibilitetsregler.</p>}
@@ -344,14 +348,15 @@ export default function AssistantClient({ products }: { products: CatalogProduct
 
 function ModelCard({ support, modelId, onModelChange, state, progress, busy, onDownload }: {
   support: BrowserSupport | null;
-  modelId: BrowserModelId;
-  onModelChange: (id: BrowserModelId) => void;
+  modelId: string;
+  onModelChange: (id: string) => void;
   state: ModelState;
   progress: { value: number; text: string };
   busy: boolean;
   onDownload: () => void;
 }) {
-  const model = BROWSER_MODELS.find((entry) => entry.id === modelId) ?? BROWSER_MODELS[0];
+  const model = findModel(modelId);
+  const models = availableModels(support);
   const ready = state === "cached" || state === "ready";
   return (
     <section className="rounded-xl border border-[var(--line)] bg-[var(--well)] p-4 text-sm text-[var(--ink-2)]">
@@ -366,10 +371,11 @@ function ModelCard({ support, modelId, onModelChange, state, progress, busy, onD
       ) : (
         <div className="mt-2 space-y-3">
           <p>Valgfritt. Modellen lastes ned fra Hugging Face og kjører i nettleseren din. Teksten din sendes ikke dit, og modellen lagres til neste gang.</p>
+          {!support.webgpu && <p>Fant ikke et grafikkort nettleseren kan bruke, så modellen kjører på prosessoren. Det fungerer på vanlige bærbare PC-er, men går tregere.</p>}
           <div className="flex flex-wrap items-end gap-2">
             <label className="block font-semibold text-[var(--ink)]">Modell
-              <select value={modelId} disabled={busy} onChange={(e) => onModelChange(e.target.value as BrowserModelId)} className="mt-1 block rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2 text-sm font-normal">
-                {BROWSER_MODELS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label} · {entry.download}</option>)}
+              <select value={modelId} disabled={busy} onChange={(e) => onModelChange(e.target.value)} className="mt-1 block rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2 text-sm font-normal">
+                {models.map((entry) => <option key={entry.id} value={entry.id}>{entry.label} · {entry.download}</option>)}
               </select>
             </label>
             {(state === "not-downloaded" || state === "error") && (
@@ -386,7 +392,12 @@ function ModelCard({ support, modelId, onModelChange, state, progress, busy, onD
               </div>
               <p className="mt-1 text-xs text-[var(--ink-3)]"><span className="price font-normal">{Math.round(progress.value * 100)} %</span> · {progress.text}</p>
             </div>
-          ) : !ready && <p className="text-xs text-[var(--ink-3)]">Krever {model.memory}.</p>}
+          ) : (
+            <p className="text-xs text-[var(--ink-3)]">
+              {model.wait}{!ready && ` Krever ${model.requirement}.`}
+              {model.backend === "cpu" && !support.multithread && " Nettleseren bruker bare én prosessorkjerne her, så det kan ta lengre tid."}
+            </p>
+          )}
         </div>
       )}
     </section>

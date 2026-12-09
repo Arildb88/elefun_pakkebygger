@@ -59,10 +59,13 @@ export async function POST(request: Request) {
     return reply({ status: "over-budget", customer, minimumTotal: cheapest.total, cheapest });
   }
 
+  const options = promptOptions(within, products);
   return reply({
     status: "ok",
     customer,
     candidates: within,
-    prompt: buildConsultantPrompt(customer, promptOptions(within, products)),
+    prompt: buildConsultantPrompt(customer, options),
+    // The browser model is limited to exactly these ids by a JSON schema (FR-06).
+    optionIds: options.map((option) => option.id),
   });
 }

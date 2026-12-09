@@ -25,7 +25,7 @@ Ved lokal innlogging i utviklingsmiljøet kan du bruke `seedy@sites.test`.
 
 ## Lokal AI-test med pakkeforslag
 
-AI-testen ligger i grenen `feat/004-nettlesermodell-og-budsjett`. Språkmodellen kjører i nettleseren din (WebGPU), ikke på serveren. Det eldre Ollama-oppsettet ligger i `feature/lokal-pakkekonsulent-test`. Hent grenen én gang:
+AI-testen ligger i grenen `feat/004-nettlesermodell-og-budsjett`. Språkmodellen kjører i nettleseren din, på grafikkortet (WebGPU) eller prosessoren, ikke på serveren. Det eldre Ollama-oppsettet ligger i `feature/lokal-pakkekonsulent-test`. Hent grenen én gang:
 
 ```sh
 git fetch origin

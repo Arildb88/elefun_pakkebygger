@@ -92,3 +92,19 @@ Funn fra test på NAS: budsjettfeltet godtok ikke 5 000 kr (bare 4 901 / 5 001),
 - Felles pakkekort (`components/assistant-package.tsx`): navn, pris og status synlig; delene skjult bak «Se innhold».
 - Farger etter DESIGN.md (FR-13): grønn bare på «Legg i handlevogn», gul på «Finn pakker»/«Godkjenn»/«Bruk … som budsjett», sekundærknapper hvite med blå tekst, varsler i warn-fargene, ingen blå toppboks eller etiketter over overskrifter, priser i Play.
 - Må vurderes manuelt i nettleser: utseende og AC-11.
+
+## T-07 Språkmodell på CPU (2026-12-09)
+
+| Kontroll | Resultat |
+| --- | --- |
+| `tsc --noEmit` | Ingen feil |
+| `node --test` (alle tre filene) | 52 bestått, 1 feilet (samme Helikopter-test som før 004) |
+| `node scripts/run-framework.mjs build` | Bestått. `wllama.wasm` (10,8 MB) leveres fra appen som `application/wasm`. |
+| Produksjonsbuild med wrangler: headere | `/assistent` har `COOP: same-origin` og `COEP: require-corp`; `/` og `/assistent/godkjenning` har dem ikke (AC-13) |
+| Kryssopprinnelse på `/assistent` | Bare Google Fonts (sender `Cross-Origin-Resource-Policy: cross-origin`) og vanlige lenker |
+| `POST /api/pakkekonsulent` bil, 5 000 kr | `ok`, 8 pakker, `optionIds` med 7 ID-er (én per modell) |
+
+- `@wllama/wllama` 4.0.0 med `Qwen/Qwen2.5-0.5B-Instruct-GGUF` / `qwen2.5-0.5b-instruct-q4_0.gguf` (429 MB, størrelse fra Hugging Face-API).
+- Både WebLLM og wllama får JSON-skjema der `candidateId` er begrenset til `optionIds`.
+- Ventetidene i UI og dokumentasjon er anslag, ikke målt.
+- Må testes manuelt: AC-12 (nettleser uten WebGPU, f.eks. Chrome med `--disable-gpu` eller Firefox uten WebGPU) og at proxyen sender COOP/COEP videre.

@@ -22,3 +22,8 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - `sortByClosestToBudget` i `lib/package-candidates.ts` med test.
   - Felles pakkekort i `components/assistant-package.tsx`; 3 pakker + «Vis flere pakker».
   - Fargene i `/assistent` og `/assistent/godkjenning` etter DESIGN.md.
+- [x] T-07 Språkmodell på CPU for maskiner uten WebGPU (FR-14, FR-15)
+  - `@wllama/wllama` med Qwen2.5-0.5B-Instruct Q4_0 (GGUF fra Hugging Face, ca. 429 MB).
+  - Felles motor-grensesnitt i `lib/browser-llm.ts` (WebGPU via WebLLM, CPU via wllama), JSON-skjema med tillatte ID-er for CPU.
+  - COOP/COEP-headere bare for `/assistent` i `next.config.ts`.
+  - Modellkortet viser CPU-valg og forventet ventetid; dokumentasjon og CSP oppdateres.
