@@ -52,5 +52,33 @@
   "67564:63480": {
     "kind": "manufacturer",
     "url": "https://www.dji.com/goggles-3/faq"
+  },
+  "73853:61728": {
+    "kind": "elefun",
+    "url": "https://www.elefun.no/vare-61728/lader-lipo-vifly-whoop-series-charging-board-1s"
+  },
+  "67561:66909": {
+    "kind": "elefun",
+    "url": "https://www.elefun.no/vare-67561/fpv-race-drone-iflight-nazgul-dc5-eco-v11-o4-hd-6s-bnf-elrs"
+  },
+  "67561:63480": {
+    "kind": "elefun",
+    "url": "https://www.elefun.no/vare-67561/fpv-race-drone-iflight-nazgul-dc5-eco-v11-o4-hd-6s-bnf-elrs"
+  },
+  "75066:66909": {
+    "kind": "elefun",
+    "url": "https://www.elefun.no/vare-75066/fpv-race-drone-happymodel-mobula7-o4-micro-2s-whoop-bnf-elrs"
+  },
+  "75066:63480": {
+    "kind": "elefun",
+    "url": "https://www.elefun.no/vare-75066/fpv-race-drone-happymodel-mobula7-o4-micro-2s-whoop-bnf-elrs"
+  },
+  "75066:46578": {
+    "kind": "elefun",
+    "url": "https://www.elefun.no/vare-46578/computerlader-isdt-608ac-smart-charger-50w-200w-8a"
+  },
+  "75066:69438": {
+    "kind": "elefun",
+    "url": "https://www.elefun.no/vare-69438/ladekabel-overganger-bronto-xt60-til-xt30"
   }
 }

@@ -164,3 +164,17 @@ Funn: FPV + Freestyle (og Long range) ga 0 pakker. Alle disse pakkene har åpne 
 | Lengste prompt over alle kategorier | 4 472 tegn |
 
 - Manuelt gjenstår: se varselmerket og forbeholdene på pakkekortet i nettleseren (AC-18).
+
+## T-12 Flere FPV-modeller
+
+Kildene er lest fra Elefuns produktsider 9. desember 2026 (se `docs/research/elefun-sources.md`). Pris, ID og navn er kontrollert mot sidenes `dataLayer`. Alle nye bilder er sett gjennom: rene produktbilder uten pris eller kampanjemerker. For kabelen 69438 er `_1` valgt fordi `_2` ser ut som XT60–XT60.
+
+| Kontroll | Resultat |
+|---|---|
+| `tsc --noEmit`, build (exit 0) | OK |
+| `node --test` (4 filer) | 59 bestått, 1 feilet (gammel Helikopter-test). Katalogtestene for bilder, kildelenker, briller mot videosystem og batterikontakter består med de nye produktene. |
+| Whoop | Air65 II: 8 pakker fra 4 425 kr. Mobula7 O4: 8 pakker fra 8 982 kr, alle med XT60–XT30-kabel. |
+| Freestyle | Nazgul DC5 Eco: 16 pakker fra 12 913 kr; Nazgul Evoque F5: 16 fra 13 933 kr. |
+| Katalogrevisjon | `elefun-fpv-catalog-2026-12-09-v3`, så databasen på NAS-en får de nye produktene. |
+
+Ikke lagt til: Mobula7 Analog 1S (batterikontakt ikke oppgitt), Mobula7 O4 68567 og Cinelog30 V2 (utgått).

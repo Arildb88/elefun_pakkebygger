@@ -42,3 +42,5 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - Pakkekortet viser varselmerke og forbehold; prompten merker betingede pakker.
 - [x] T-11 Tinyhawk III Plus som whoop (FR-20)
   - `fpv:whoop` i `data/catalog-snapshot.json` og `class: whoop` i `data/fpv-specs.json`; ny katalogrevisjon i `lib/catalog.ts` så databasen på NAS-en oppdateres.
+- [x] T-12 Flere FPV-modeller (FR-21)
+  - Produkter, bilder og kilder i `catalog-snapshot.json`, `product-image-sources.json`, `fpv-specs.json`; regler og kildelenker i `model-accessories.json` og `compatibility-evidence.json`; kilder i `docs/research/elefun-sources.md`; ny katalogrevisjon.

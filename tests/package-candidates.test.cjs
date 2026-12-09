@@ -82,3 +82,13 @@ test('Tinyhawk III Plus is a whoop, not a 5-inch freestyle (FR-20)',()=>{
   assert.ok(!makeCategoryCandidates(products,'fpv','Freestyle').some(c=>c.vehicleId==='61677'));
   assert.ok(makeCategoryCandidates(products,'fpv','Whoop').some(c=>c.vehicleId==='61677'));
 });
+
+test('new FPV models give packages in the right subcategory, with catalog prices only (FR-21)',()=>{
+  const byId=Object.fromEntries(products.map(p=>[p.id,p]));
+  const freestyle=makeCategoryCandidates(products,'fpv','Freestyle');const whoop=makeCategoryCandidates(products,'fpv','Whoop');
+  assert.ok(freestyle.some(c=>c.vehicleId==='67561'));
+  for(const id of ['73853','75066'])assert.ok(whoop.some(c=>c.vehicleId===id),id);
+  for(const c of [...freestyle,...whoop].filter(c=>['67561','73853','75066'].includes(c.vehicleId)))
+    for(const l of c.lines)assert.equal(l.price,byId[l.productId].price,c.id+' '+l.productId);
+  assert.ok(whoop.filter(c=>c.vehicleId==='75066').every(c=>c.lines.some(l=>l.productId==='69438')),'XT60 to XT30 cable in every Mobula7 O4 package');
+});

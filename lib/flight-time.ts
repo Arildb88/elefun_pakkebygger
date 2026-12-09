@@ -4,7 +4,7 @@ import type { CatalogProduct } from "./catalog-types";
 /** The three main FPV packages. The class decides how hard the drone is flown, and so how much power it uses per kilo. */
 export type FpvClass="whoop"|"freestyle"|"longrange";
 export const FPV_CLASSES:{id:FpvClass;label:string;blurb:string}[]=[
-  {id:"whoop",label:"Whoop",blurb:"Liten og trygg 1S-drone for stua og kjelleren. Enkel å komme i gang med."},
+  {id:"whoop",label:"Whoop",blurb:"Liten og trygg drone med propellvern (1S–2S) for stua og kjelleren. Enkel å komme i gang med."},
   {id:"freestyle",label:"Freestyle",blurb:"5-tommers drone for triks og flyt utendørs. Mer kraft og mer å lære."},
   {id:"longrange",label:"Longrange",blurb:"7-tommers drone bygget for lang rekkevidde og lang flytid."},
 ];

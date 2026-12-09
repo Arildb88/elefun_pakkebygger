@@ -117,3 +117,19 @@ FPV-dronene, brillene, radioene, batteriene og laderne er hentet fra Elefuns pro
 - **Ladere:** Elefun oppgir ikke laderens utgangskontakt for HOTA H6 Pro og ISDT 608AC, og ingen lader er oppgitt for A30 (Happymodel Mobula6). Begge er forbehold i pakken.
 - **Flytid:** Beregnet som energi × 80 % ÷ (vekt × watt per kilo for klassen). Watt per kilo er en studentantakelse tilpasset flytidene Elefun oppgir, se `data/fpv-specs.json`. Droner uten dokumentert vekt får ingen beregnet tid.
 - **Kjøretid for biler:** Beregnet fra batterikapasitet og et antatt snittforbruk per skala. Vises bare når skalaen står i produktnavnet. Antakelsene står i `data/fpv-specs.json`.
+
+## Flere FPV-modeller (lagt til 9. desember 2026)
+
+Pris, produkt-ID og navn er lest fra sidenes `dataLayer` (`item_id`, `item_name`, `price`). Bildene er gallerioriginaler, kontrollert visuelt uten pris- eller kampanjemerker.
+
+- [BETAFPV Air65 II](https://www.elefun.no/vare-73853/fpv-race-drone-betafpv-air65-ii-brushless-whoop-racing-1s-elrs) (73853): 65 mm, 1S, BT2.0, analog, ELRS 2,4 GHz, 17,8 g. Elefun anbefaler 1S 280–320 mAh med BT2.0 og oppgir opptil 4:30 min med LAVA II 320 mAh. Bildet er `_8` (sidens hovedbilde). Siden oppgir to ulike motor-/propellspesifikasjoner; det påvirker ikke pakken.
+  - Batterier: [BetaFPV Lava 1S 320 mAh BT2.0](https://www.elefun.no/vare-74497/batteri-lipo-1s-320mah-95c-betafpv-lava-lihv-bt20-5pk), [Tattu HV 1S 300 mAh BT2.0](https://www.elefun.no/vare-52876/batteri-lipo-1s-300mah-75c-gens-ace-tattuhv-bt20-5-pack).
+  - Lader: [VIFLY-ladebrettet](https://www.elefun.no/vare-61728/lader-lipo-vifly-whoop-series-charging-board-1s) tar PH2.0, GNB27 og BT2.0. Ifølge siden kobles brettet til en lader med balanseledning og XT60-kabel. Forbehold i pakken.
+- [iFlight Nazgul DC5 Eco V1.1 O4 HD](https://www.elefun.no/vare-67561/fpv-race-drone-iflight-nazgul-dc5-eco-v11-o4-hd-6s-bnf-elrs) (67561): 5 tommer, 6S, XT60, DJI O4 Air Unit Pro, ELRS 2,4 GHz, 450 g uten batteri, cirka 7 min med 6S 1480 mAh. Elefun anbefaler 6S 1300–1500 mAh og lister DJI Goggles 3 og N3 som tilbehør.
+  - Batterier: [Tattu R-Line 5.0 6S 1480 mAh](https://www.elefun.no/vare-67444/batteri-lipo-6s-1480mah-150c-gens-ace-tattu-r-line-50) (anbefalt på siden), SpeedyPizzaDrones 6S 1500 mAh (69200, finnes fra før).
+  - Forbehold som for Nazgul Evoque F5: O4 Pro står ikke i DJIs brilleoppgave, og laderens utgangskontakt er ikke oppgitt.
+- [Happymodel Mobula7 O4 Micro 2S](https://www.elefun.no/vare-75066/fpv-race-drone-happymodel-mobula7-o4-micro-2s-whoop-bnf-elrs) (75066): 80 mm, 2S, XT30, DJI O4 Wide, ELRS 2,4 GHz, 46 g. Erstatter 68567, som er utgått. Siden lister DJI Goggles 3 og N3 og GNB 2S XT30 som tilbehør.
+  - Batterier: [GNB 2S 450 mAh XT30](https://www.elefun.no/vare-63191/batteri-lipo-2s-450mah-80c-gnb-hv-xt30), [GNB 2S 530 mAh XT30](https://www.elefun.no/vare-63192/batteri-lipo-2s-530mah-90c-gnb-hv-xt30).
+  - Lader: [ISDT 608AC](https://www.elefun.no/vare-46578/computerlader-isdt-608ac-smart-charger-50w-200w-8a) har XT60-tilkobling og leveres uten ladekabel, så [Bronto XT60 til XT30](https://www.elefun.no/vare-69438/ladekabel-overganger-bronto-xt60-til-xt30) er med i pakken.
+  - Forbehold: O4 Wide står ikke i DJIs brilleoppgave.
+- Ikke lagt til: [Mobula7 Analog 1S](https://www.elefun.no/vare-58029/fpv-race-drone-happymodel-mobula7-analog-micro-1s-whoop-elrs) (58029) fordi batterikontakten ikke er oppgitt. Mobula7 O4 (68567) og GEP RC Cinelog30 V2 (73642) er utgått hos Elefun.
