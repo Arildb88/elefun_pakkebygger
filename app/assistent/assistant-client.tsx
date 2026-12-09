@@ -8,7 +8,7 @@ import type { CatalogProduct } from "@/lib/catalog-types";
 import { ASSISTANT_CATEGORIES, getVehicleSubcategories } from "@/lib/assistant-categories";
 import { rules } from "@/lib/compatibility";
 import { sortByClosestToBudget } from "@/lib/package-candidates";
-import { ASSISTANT_DRAFTS_KEY, type AssistantDraft, type ConsultantCustomer, type ConsultantResponse } from "@/lib/local-assistant-types";
+import { type AssistantCandidate, type AssistantDraft, type ConsultantCustomer, type ConsultantResponse } from "@/lib/local-assistant-types";
 import {
   availableModels,
   checkBrowserSupport,
@@ -48,6 +48,7 @@ async function draftFromModel(result: OkResult, model: BrowserModel, onProgress:
     return {
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
+      source: "ai",
       model: model.id,
       title: answer.title.slice(0, 120),
       summary: answer.summary.slice(0, 1000),
@@ -55,9 +56,27 @@ async function draftFromModel(result: OkResult, model: BrowserModel, onProgress:
       selectedCandidateId: selected.id,
       alternatives: sortByClosestToBudget(result.candidates, result.customer.budget),
       status: "waiting",
+      addedToCartAt: null,
     };
   }
   throw new Error("Språkmodellen ga ikke et gyldig forslag. Prøv på nytt, eller velg den større modellen.");
+}
+
+/** Saves a finished package on the server. Failing to save never blocks the customer; returns the stored id. */
+async function storePackage(body: Record<string, unknown>): Promise<string | null> {
+  try {
+    const response = await fetch("/api/pakkeforslag", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      keepalive: true,
+    });
+    if (!response.ok) return null;
+    const result = await response.json() as { id?: string };
+    return result.id ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export default function AssistantClient({ products }: { products: CatalogProduct[] }) {
@@ -92,6 +111,8 @@ export default function AssistantClient({ products }: { products: CatalogProduct
   // Packages found while the model was not available yet; used when the customer downloads it.
   const [pending, setPending] = useState<OkResult | null>(null);
   const loadedModel = useRef<string | null>(null);
+  // Server id of the stored AI suggestion, so adding its package to the cart marks the same row.
+  const [savedDraftId, setSavedDraftId] = useState<string | null>(null);
 
   const modelUsable = modelState === "cached" || modelState === "ready";
   const busy = phase !== "" || modelState === "loading";
@@ -125,16 +146,24 @@ export default function AssistantClient({ products }: { products: CatalogProduct
 
   const reportProgress = (value: number, text: string) => setProgress({ value, text });
 
-  /** Shows the suggestion; a copy is kept for internal quality review on the admin page (FR-10). */
+  /** Shows the suggestion and stores it on the server for internal quality review on the admin page (FR-10, FR-17). */
   function saveDraft(created: AssistantDraft) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(ASSISTANT_DRAFTS_KEY) || "[]") as AssistantDraft[];
-      localStorage.setItem(ASSISTANT_DRAFTS_KEY, JSON.stringify([created, ...saved]));
-    } catch {
-      // Review copy is optional; the customer still gets the suggestion.
-    }
     setPending(null);
     setDraft(created);
+    setSavedDraftId(null);
+    void storePackage({
+      source: "ai",
+      customer: created.customer,
+      candidateId: created.selectedCandidateId,
+      title: created.title,
+      summary: created.summary,
+      model: created.model,
+    }).then((id) => id && setSavedDraftId(id));
+  }
+
+  /** Records a package the customer put in the cart; an AI suggestion's own package marks that suggestion (FR-17). */
+  function recordCartPackage(customer: ConsultantCustomer, candidate: AssistantCandidate, draftId: string | null) {
+    void storePackage({ source: "cart", customer, candidateId: candidate.id, draftId: draftId ?? "" });
   }
 
   async function writeDraft(result: OkResult) {
@@ -304,11 +333,11 @@ export default function AssistantClient({ products }: { products: CatalogProduct
                 <p className="mt-2 text-[13px] text-[var(--ink-3)]">Laget av AI på din maskin · budsjett <span className="price font-normal">{money(draft.customer.budget)}</span></p>
               </div>
               {selectedCandidate(draft) && (
-                <PackageCard candidate={selectedCandidate(draft)!} highlight actions={<AddPackageToCart candidate={selectedCandidate(draft)!} />} />
+                <PackageCard candidate={selectedCandidate(draft)!} highlight actions={<AddPackageToCart candidate={selectedCandidate(draft)!} onAdded={(candidate) => recordCartPackage(draft.customer, candidate, savedDraftId)} />} />
               )}
             </div>
           ) : pending ? (
-            <PendingPackages result={pending} support={support} modelUsable={modelUsable} />
+            <PendingPackages result={pending} support={support} modelUsable={modelUsable} onAddToCart={(candidate) => recordCartPackage(pending.customer, candidate, null)} />
           ) : (
             <div className="flex h-full min-h-72 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--well)] p-8 text-center">
               <Sparkles size={28} className="mb-3 text-[var(--ink-3)]" aria-hidden />
@@ -409,10 +438,11 @@ function OverBudgetNotice({ result, showCheapest, onToggleCheapest, onUseMinimum
   );
 }
 
-function PendingPackages({ result, support, modelUsable }: {
+function PendingPackages({ result, support, modelUsable, onAddToCart }: {
   result: OkResult;
   support: BrowserSupport | null;
   modelUsable: boolean;
+  onAddToCart: (candidate: AssistantCandidate) => void;
 }) {
   const sorted = useMemo(() => sortByClosestToBudget(result.candidates, result.customer.budget), [result]);
   return (
@@ -428,7 +458,7 @@ function PendingPackages({ result, support, modelUsable }: {
       </div>
       <PackageList
         candidates={sorted}
-        renderActions={(candidate) => <AddPackageToCart candidate={candidate} />}
+        renderActions={(candidate) => <AddPackageToCart candidate={candidate} onAdded={onAddToCart} />}
       />
     </div>
   );

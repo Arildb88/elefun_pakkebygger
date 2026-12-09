@@ -6,8 +6,9 @@ Spesifikasjon: [specs/004-nettlesermodell-og-budsjett/spec.md](specs/004-nettles
 
 - `/assistent`: velg hovedkategori (bil, båt, fly, kameradrone eller FPV-drone), en tilgjengelig underkategori og budsjett. En språkmodell som kjører i nettleseren velger deretter en konkret modell og pakke blant de kompatibilitetskontrollerte alternativene.
 - `/api/pakkekonsulent`: lager bare alternativer fra gjennomgåtte kompatibilitetsregler og filtrerer bort alt over budsjettet. Serveren kjører ingen språkmodell.
-- `/admin/pakkeforslag`: intern adminside, atskilt fra kundesiden og ikke lenket fra menyen. Kundene ser ingen godkjenning. AI-forslag lagres automatisk som utkast som kan leses, redigeres, velge et annet kontrollert pakkealternativ (alle innenfor budsjettet), godkjennes, avvises eller slettes.
-- Utkast og godkjenningsstatus lagres i `localStorage` i nettleseren. Dette er en enkel prototype for én nettleser, ikke et delt administrasjonssystem.
+- `/admin/pakkeforslag`: intern adminside, atskilt fra kundesiden og ikke lenket fra menyen. Kundene ser ingen godkjenning. Viser AI-forslag og pakker kundene har lagt i handlevognen. AI-forslag kan redigeres, byttes til et annet kontrollert pakkealternativ (alle innenfor budsjettet), godkjennes, avvises eller slettes.
+- `/api/pakkeforslag`: lagrer ferdige pakker på serveren i SQLite-databasen (D1 lokalt i wrangler, tabellen `package_suggestions`). Serveren regner pakkene på nytt fra katalogen før lagring, så nettleseren kan ikke lagre egne priser. På NAS-en ligger databasen i Docker-volumet `wrangler-state` og overlever ny build.
+- Tilgang til adminsiden styres av HTTPS-innloggingen i proxyen. Appen har ingen egen innlogging.
 - Godkjenning endrer ikke katalogen og legger ikke pakken inn i pakkegeneratoren.
 
 ## Budsjett er en absolutt grense

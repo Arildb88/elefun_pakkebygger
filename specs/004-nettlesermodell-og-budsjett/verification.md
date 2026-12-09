@@ -126,3 +126,27 @@ Funn: Kunden kunne legge en pakke i handlevognen og deretter godkjenne eller avv
 - Kundesiden: ingen lenke til godkjenning, ingen «Lagret til godkjenning»-boks, ingen «Send til godkjenning». AI-forslag lagres stille som utkast for intern kontroll (FR-10).
 - Adminsiden `/admin/pakkeforslag`: mørk «Admin – intern side»-stripe, ingen handlevognknapp, `noindex`, ikke lenket fra bunnmenyen (FR-16).
 - Manuelt gjenstår: se at admin-stripen og utkastet vises etter et AI-forslag i nettleseren (AC-10).
+
+## T-09 Lagre ferdige pakker på NAS-en
+
+| Kontroll | Resultat |
+|---|---|
+| `tsc --noEmit` | OK |
+| `node --test` (catalog, elefun-menu, package-candidates, package-suggestions) | 56 bestått, 1 feilet (gammel Helikopter-test, fantes før 004) |
+| `eslint` på endrede filer | OK (den gamle `setState`-i-effekt-feilen i adminsiden er også borte) |
+| Build | OK |
+
+Ende-til-ende mot produksjonsbuild med `wrangler dev --local --persist-to` (samme som containeren):
+
+| Steg | Resultat |
+|---|---|
+| POST AI-forslag | 200, id |
+| POST handlevogn med samme pakke og `draftId` | Samme id, utkastet merkes «lagt i handlevogn» (AC-15) |
+| POST handlevogn med annen pakke uten AI | 201, ny rad med kilde `cart` (AC-15) |
+| POST med `pakke-999` eller budsjett 100 kr | 422, ingenting lagret (AC-16) |
+| PATCH status + tittel | 200 |
+| Omstart av wrangler, GET | Begge radene finnes med endret status og tittel (AC-17) |
+| `/admin/pakkeforslag` | 200, ingen COOP/COEP |
+| DELETE | 204, én rad igjen |
+
+- Manuelt gjenstår: AI-forslag i nettleseren på én maskin, og se at det vises på adminsiden på en annen (AC-10).

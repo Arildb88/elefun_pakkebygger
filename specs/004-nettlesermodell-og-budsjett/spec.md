@@ -5,7 +5,7 @@ Status: utkast, ikke godkjent av gruppa.
 ## Mål
 Pakkekonsulenten (`/assistent`) skal kunne kjøre på en Synology DS220+ (2 kjerner) uten at serveren kjører språkmodellen. Modellen lastes ned til og kjøres på kundens egen maskin. Budsjettet kunden oppgir er en absolutt øvre grense: kunden får aldri foreslått en pakke som koster mer.
 
-Utenfor scope: kundens egen Ollama-installasjon, delte utkast mellom maskiner, endringer i kompatibilitetsreglene.
+Utenfor scope: kundens egen Ollama-installasjon, innlogging i appen (tilgangen styres av HTTPS-innloggingen i proxyen), endringer i kompatibilitetsreglene.
 
 ## Funksjonelle krav
 - FR-01: Budsjettet er en absolutt øvre grense. Ingen pakke med totalpris over budsjettet foreslås eller vises som alternativ i utkastet.
@@ -17,13 +17,15 @@ Utenfor scope: kundens egen Ollama-installasjon, delte utkast mellom maskiner, e
 - FR-07: Kompatibilitet avgjøres fortsatt bare i `lib/compatibility.ts`. Priser kommer bare fra katalogdata.
 - FR-08: Budsjettet kan være et hvilket som helst helt kronebeløp (f.eks. 5 000 kr).
 - FR-09: Hver pakke innenfor budsjettet kan legges i demo-handlevognen fra pakkekonsulenten (AI-forslaget og listen uten AI-tekst). Pakken legges inn uten pakkerabatt. Adminsiden har ingen handlevognknapp.
-- FR-10: AI-forslag lagres automatisk som utkast for intern kvalitetskontroll. Kunden ser ingen godkjenningssteg, knapper eller statuser. (Erstatter «Send til godkjenning» fra T-05.)
+- FR-10: AI-forslag lagres automatisk som utkast for intern kvalitetskontroll (på serveren, FR-17). Kunden ser ingen godkjenningssteg, knapper eller statuser. (Erstatter «Send til godkjenning» fra T-05.)
 - FR-11: Rimeligste pakke over budsjettet (FR-02) kan ikke legges i handlevogn direkte; kunden bruker «Bruk … kr som budsjett».
 - FR-12: Pakkelister viser de 3 pakkene som ligger nærmest budsjettet (høyest totalpris innenfor budsjettet) øverst. Knappen «Vis flere pakker» viser 3 til om gangen. Pakkealternativene på adminsiden har samme rekkefølge.
 - FR-13: Pakkekonsulenten og adminsiden følger DESIGN.md: grønt bare på «Legg i handlevogn», gult på hovedhandlingen, rolige nøytraler, varsler i warn-fargene, ingen etiketter over overskrifter, priser i Play med tabelltall.
 - FR-14: Har nettleseren ikke WebGPU (f.eks. en rimelig bærbar PC uten egnet grafikkort), kjører språkmodellen på prosessoren (CPU) med WebAssembly (wllama/llama.cpp). Kunden får vite at det går tregere (ofte 1–2 minutter). Kunden kan også velge CPU-modellen selv om WebGPU finnes. CPU-modellen tvinges med JSON-skjema til å svare med en av de tillatte pakke-ID-ene.
 - FR-15: For å bruke flere CPU-kjerner sender serveren `Cross-Origin-Opener-Policy: same-origin` og `Cross-Origin-Embedder-Policy: require-corp` bare på `/assistent`. Uten disse kjører CPU-modellen med én tråd.
 - FR-16: Kundesiden og adminsiden er atskilt. Kundesiden (`/assistent`) viser bare skjema, AI-modell, pakker og handlevogn. Adminsiden (`/admin/pakkeforslag`) er merket som intern side, viser utkastene med godkjenn/avvis/slett og redigering, og lenkes ikke fra kundesidene eller bunnmenyen. Den gamle adressen `/assistent/godkjenning` finnes ikke lenger.
+- FR-17: Ferdige pakker lagres på serveren (NAS) i SQLite-databasen (D1 lokalt i wrangler, i volumet `wrangler-state`), ikke i kundens nettleser. Det gjelder hvert AI-forslag og hver pakke kunden legger i handlevognen fra pakkekonsulenten. Legges AI-forslagets pakke i handlevognen, merkes det samme utkastet «lagt i handlevogn» i stedet for å lage en ny rad. Adminsiden leser og endrer utkastene via serveren, så de vises uansett hvilken maskin kunden brukte. Pakker fra pakkebyggeren på forsiden lagres ikke.
+- FR-18: Serveren stoler ikke på pakke og pris fra nettleseren. Ved lagring regner den ut pakkene innenfor budsjettet på nytt fra katalogen (`lib/compatibility.ts`) og lagrer bare en pakke-ID som finnes blant dem. Tittel og begrunnelse kortes ned (120 / 1000 tegn).
 
 ## Akseptansekriterier
 - AC-01: Gitt budsjett 100 kr i en kategori der rimeligste pakke koster mer, når kunden ber om forslag, så vises varsel med laveste pris, og språkmodellen kalles ikke.
@@ -35,13 +37,17 @@ Utenfor scope: kundens egen Ollama-installasjon, delte utkast mellom maskiner, e
 - AC-07: Docker Compose-oppsettet starter bare webappen, ingen Ollama-tjeneste.
 - AC-08: Gitt budsjettfeltet, når kunden skriver 5000, så godtar skjemaet verdien.
 - AC-09: Gitt et AI-forslag eller en pakke i listen uten AI-tekst, når kunden trykker «Legg pakken i handlevogn», så ligger pakken med alle deler og samme totalpris i handlevognen.
-- AC-10: Gitt at kunden har fått et AI-forslag, så vises utkastet på adminsiden med valgt pakke og status «Venter på godkjenning», uten at kundesiden har nevnt godkjenning.
+- AC-10: Gitt at kunden har fått et AI-forslag på én maskin, så vises utkastet på adminsiden på en annen maskin med valgt pakke og status «Venter på godkjenning», uten at kundesiden har nevnt godkjenning.
 - AC-11: Gitt budsjett 20 000 kr for bil (12 pakker), så vises 3 pakker, den dyreste innenfor budsjettet øverst. Når kunden trykker «Vis flere pakker», vises 6.
 - AC-12: Gitt en nettleser uten WebGPU over HTTPS, så tilbys CPU-modellen (ca. 0,4 GB), og et forslag kan lages uten grafikkort.
 - AC-13: Gitt `/assistent`, så har svaret COOP/COEP-headerne. Gitt `/`, en produktside eller adminsiden, så har svaret dem ikke.
 - AC-14: Gitt kundesiden `/assistent` og bunnmenyen, så finnes ingen lenke, knapp eller tekst om godkjenning. Gitt adminsiden, så finnes ingen «Legg pakken i handlevogn».
+- AC-15: Gitt at kunden legger en pakke uten AI-tekst i handlevognen, så vises den på adminsiden som «Lagt i handlevogn» med kundens valg og pakkens deler. Gitt at kunden legger AI-forslagets pakke i handlevognen, så har adminsiden fortsatt ett utkast, merket «Lagt i handlevogn».
+- AC-16: Gitt en lagringsforespørsel med en pakke-ID som ikke finnes innenfor budsjettet, så avviser serveren den (422), og ingenting lagres.
+- AC-17: Gitt at containeren bygges på nytt, så finnes de lagrede utkastene fortsatt.
 
 ## Beslutninger gruppa må ta stilling til
 1. Kunden laster ned 0,4–1 GB fra Hugging Face. Ingen kundetekst sendes dit, men nedlastingen avslører IP-adressen for Hugging Face.
 2. Små modeller (0,5B/1,5B) skriver svakere norsk. Begrunnelsen må fortsatt gjennomgås manuelt på adminsiden.
-3. WebGPU krever nyere nettleser (Chrome/Edge 113+, Safari 26, nyere Firefox på Windows) og HTTPS.
+3. Kundens egen tekst («Beskriv behovet»), budsjett og valg lagres på NAS-en uten navn eller kontaktinfo. Gruppa må avgjøre hvor lenge de beholdes; adminsiden kan slette dem.
+4. WebGPU krever nyere nettleser (Chrome/Edge 113+, Safari 26, nyere Firefox på Windows) og HTTPS.

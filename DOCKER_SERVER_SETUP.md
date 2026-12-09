@@ -68,7 +68,7 @@ git pull
 docker compose up -d --build
 ```
 
-Lokal webtilstand lagres i Docker-volumet `wrangler-state`. Vanlig `docker compose down` beholder volumet. **Ikke bruk `docker compose down -v`** hvis tilstanden skal beholdes.
+Lokal webtilstand lagres i Docker-volumet `wrangler-state`. Det gjelder også pakkene fra pakkekonsulenten som vises på `/admin/pakkeforslag`. Vanlig `docker compose down` beholder volumet. **Ikke bruk `docker compose down -v`** hvis tilstanden skal beholdes.
 
 ## Portene
 

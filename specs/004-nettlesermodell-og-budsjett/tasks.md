@@ -31,3 +31,8 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - Fjern godkjenningslenker, «Lagret til godkjenning» og «Send til godkjenning» fra `/assistent`.
   - Flytt godkjenningssiden til `/admin/pakkeforslag`, merket som intern side, uten handlevognknapp.
   - Fjern lenken fra bunnmenyen; oppdater dokumentasjonen.
+- [x] T-09 Lagre ferdige pakker på NAS-en (FR-17, FR-18)
+  - Tabell `package_suggestions` i D1 (`lib/package-store.ts`), opprettes automatisk.
+  - Rene valideringsfunksjoner i `lib/package-suggestions.ts` med tester.
+  - API: `/api/pakkeforslag` (GET, POST) og `/api/pakkeforslag/[id]` (PATCH, DELETE). POST regner pakkene på nytt fra katalogen.
+  - Pakkekonsulenten lagrer AI-forslag og handlevognpakker via API; adminsiden leser og endrer via API i stedet for localStorage.

@@ -14,7 +14,7 @@ export const money = (value: number) => `${new Intl.NumberFormat("nb-NO", { maxi
 export const PACKAGES_PER_PAGE = 3;
 
 /** Puts a compatibility-checked package in the demo cart at catalog prices, without package discount (FR-09). Green is money (DESIGN.md). */
-export function AddPackageToCart({ candidate }: { candidate: AssistantCandidate }) {
+export function AddPackageToCart({ candidate, onAdded }: { candidate: AssistantCandidate; onAdded?: (candidate: AssistantCandidate) => void }) {
   const [added, setAdded] = useState(false);
 
   function add() {
@@ -28,6 +28,7 @@ export function AddPackageToCart({ candidate }: { candidate: AssistantCandidate 
       },
     ]);
     setAdded(true);
+    onAdded?.(candidate);
     window.setTimeout(() => setAdded(false), 2200);
   }
 

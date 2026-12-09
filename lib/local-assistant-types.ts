@@ -16,9 +16,12 @@ export type AssistantCandidate = {
   evidence: string[];
 };
 
+/** A finished package from the package consultant, stored on the server (FR-17). */
 export type AssistantDraft = {
   id: string;
   createdAt: string;
+  /** "ai": a suggestion written by the browser model. "cart": a package the customer put in the cart without AI text. */
+  source: "ai" | "cart";
   model: string;
   title: string;
   summary: string;
@@ -35,6 +38,8 @@ export type AssistantDraft = {
   selectedCandidateId: string;
   alternatives: AssistantCandidate[];
   status: "waiting" | "approved" | "rejected";
+  /** When the customer put this package in the cart, if they did. */
+  addedToCartAt: string | null;
 };
 
 export type ConsultantCustomer = Omit<AssistantDraft["customer"], "vehicleName">;
@@ -45,4 +50,3 @@ export type ConsultantResponse =
   | { status: "over-budget"; customer: ConsultantCustomer; minimumTotal: number; cheapest: AssistantCandidate }
   | { status: "error"; error: string };
 
-export const ASSISTANT_DRAFTS_KEY = "elefun-assistant-drafts-v1";
