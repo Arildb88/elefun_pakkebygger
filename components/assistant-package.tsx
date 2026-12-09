@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Check, ChevronDown, ShoppingCart } from "lucide-react";
+import { Check, ChevronDown, ShoppingCart, TriangleAlert } from "lucide-react";
 import { readCart, writeCart } from "@/lib/cart";
 import { cleanName } from "@/lib/store";
 import { STATUS_LABELS } from "@/lib/compatibility";
@@ -49,6 +49,8 @@ export function PackageCard({ candidate, actions, highlight = false, defaultOpen
   defaultOpen?: boolean;
 }) {
   const status = STATUS_LABELS[candidate.compatibility];
+  const conditional = candidate.compatibility === "CONDITIONAL";
+  const cautions = candidate.cautions ?? [];
   const parts = candidate.lines.reduce((sum, line) => sum + line.quantity, 0);
   return (
     <article className={`rounded-xl border bg-white p-4 ${highlight ? "border-[var(--blue)]" : "border-[var(--line)]"}`}>
@@ -57,8 +59,18 @@ export function PackageCard({ candidate, actions, highlight = false, defaultOpen
         <span className="price shrink-0 text-lg text-[var(--ink)]">{money(candidate.total)}</span>
       </div>
       <p className="mt-2">
-        <span className="status bg-[var(--ok-bg)] text-[var(--ok-ink)]" title={status.help}><Check size={14} className="mr-1" aria-hidden />{status.label}</span>
+        {conditional
+          ? <span className="status bg-[var(--warn-bg)] text-[var(--warn-ink)]" title={status.help}><TriangleAlert size={14} className="mr-1" aria-hidden />{status.label}</span>
+          : <span className="status bg-[var(--ok-bg)] text-[var(--ok-ink)]" title={status.help}><Check size={14} className="mr-1" aria-hidden />{status.label}</span>}
       </p>
+      {conditional && (
+        <div className="mt-3 rounded-lg border border-[var(--warn-line)] bg-[var(--warn-bg)] px-3 py-2 text-sm text-[var(--warn-ink)]">
+          <p className="font-semibold">Sjekk dette før du kjøper:</p>
+          {cautions.length
+            ? <ul className="mt-1 list-disc space-y-0.5 pl-5">{cautions.map((caution) => <li key={caution}>{caution}</li>)}</ul>
+            : <p className="mt-1">{status.help}</p>}
+        </div>
+      )}
       <details open={defaultOpen} className="group mt-3 text-sm">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-semibold text-[var(--blue-deep)] hover:underline">
           Se innhold ({parts} {parts === 1 ? "del" : "deler"}) <ChevronDown size={15} className="transition-transform group-open:rotate-180" aria-hidden />

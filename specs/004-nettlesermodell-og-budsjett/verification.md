@@ -150,3 +150,17 @@ Ende-til-ende mot produksjonsbuild med `wrangler dev --local --persist-to` (samm
 | DELETE | 204, én rad igjen |
 
 - Manuelt gjenstår: AI-forslag i nettleseren på én maskin, og se at det vises på adminsiden på en annen (AC-10).
+
+## T-10 Betingede pakker i pakkekonsulenten
+
+Funn: FPV + Freestyle (og Long range) ga 0 pakker. Alle disse pakkene har åpne punkter (`cautions` i `model-accessories.json`) og status `CONDITIONAL`, og pakkekonsulenten tok bare med `CONFIRMED`/`RULE_DERIVED`.
+
+| Kontroll | Resultat |
+|---|---|
+| `tsc --noEmit`, `eslint` på endrede filer, build | OK |
+| `node --test` (4 filer) | 57 bestått, 1 feilet (gammel Helikopter-test) |
+| FPV-pakker etter endring | Alle: 52 (44 betingede). Freestyle: 20. Whoop: 16 (8 betingede, Mobula6 uten oppgitt A30-lader). Long range: 16. |
+| Rekkefølge, FPV uten underkategori | Kontrollerte whoop-pakker først, deretter betingede (test, AC-19) |
+| Lengste prompt over alle kategorier | 4 472 tegn |
+
+- Manuelt gjenstår: se varselmerket og forbeholdene på pakkekortet i nettleseren (AC-18).

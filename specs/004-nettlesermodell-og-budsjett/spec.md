@@ -26,6 +26,7 @@ Utenfor scope: kundens egen Ollama-installasjon, innlogging i appen (tilgangen s
 - FR-16: Kundesiden og adminsiden er atskilt. Kundesiden (`/assistent`) viser bare skjema, AI-modell, pakker og handlevogn. Adminsiden (`/admin/pakkeforslag`) er merket som intern side, viser utkastene med godkjenn/avvis/slett og redigering, og lenkes ikke fra kundesidene eller bunnmenyen. Den gamle adressen `/assistent/godkjenning` finnes ikke lenger.
 - FR-17: Ferdige pakker lagres på serveren (NAS) i SQLite-databasen (D1 lokalt i wrangler, i volumet `wrangler-state`), ikke i kundens nettleser. Det gjelder hvert AI-forslag og hver pakke kunden legger i handlevognen fra pakkekonsulenten. Legges AI-forslagets pakke i handlevognen, merkes det samme utkastet «lagt i handlevogn» i stedet for å lage en ny rad. Adminsiden leser og endrer utkastene via serveren, så de vises uansett hvilken maskin kunden brukte. Pakker fra pakkebyggeren på forsiden lagres ikke.
 - FR-18: Serveren stoler ikke på pakke og pris fra nettleseren. Ved lagring regner den ut pakkene innenfor budsjettet på nytt fra katalogen (`lib/compatibility.ts`) og lagrer bare en pakke-ID som finnes blant dem. Tittel og begrunnelse kortes ned (120 / 1000 tegn).
+- FR-19: Pakkekonsulenten tar med pakker med status `CONDITIONAL` (passer med forbehold), ikke bare `CONFIRMED` og `RULE_DERIVED`. `UNKNOWN` og `INCOMPATIBLE` tas aldri med. En betinget pakke vises med varselmerket «Passer med forbehold» og forbeholdene synlige på pakkekortet (ikke skjult under «Se innhold»), både for kunden og på adminsiden. I lister kommer fullt kontrollerte pakker først, deretter betingede, hver gruppe nærmest budsjettet først. Språkmodellen får vite hvilke pakker som har forbehold, foretrekker kontrollerte pakker når de passer like godt, og må nevne i begrunnelsen at kunden må sjekke forbeholdene. Budsjettet er fortsatt en absolutt grense (FR-01).
 
 ## Akseptansekriterier
 - AC-01: Gitt budsjett 100 kr i en kategori der rimeligste pakke koster mer, når kunden ber om forslag, så vises varsel med laveste pris, og språkmodellen kalles ikke.
@@ -45,6 +46,8 @@ Utenfor scope: kundens egen Ollama-installasjon, innlogging i appen (tilgangen s
 - AC-15: Gitt at kunden legger en pakke uten AI-tekst i handlevognen, så vises den på adminsiden som «Lagt i handlevogn» med kundens valg og pakkens deler. Gitt at kunden legger AI-forslagets pakke i handlevognen, så har adminsiden fortsatt ett utkast, merket «Lagt i handlevogn».
 - AC-16: Gitt en lagringsforespørsel med en pakke-ID som ikke finnes innenfor budsjettet, så avviser serveren den (422), og ingenting lagres.
 - AC-17: Gitt at containeren bygges på nytt, så finnes de lagrede utkastene fortsatt.
+- AC-18: Gitt FPV-drone + Freestyle og et budsjett over rimeligste freestyle-pakke, så vises pakker merket «Passer med forbehold» med forbeholdene synlige, og ingen pakke over budsjettet.
+- AC-19: Gitt FPV-drone uten underkategori, så kommer whoop-pakkene (kontrollert) før de betingede pakkene.
 
 ## Beslutninger gruppa må ta stilling til
 1. Kunden laster ned 0,4–1 GB fra Hugging Face. Ingen kundetekst sendes dit, men nedlastingen avslører IP-adressen for Hugging Face.

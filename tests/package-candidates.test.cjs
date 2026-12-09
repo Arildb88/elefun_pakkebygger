@@ -15,7 +15,7 @@ test('every category with reviewed models yields candidates, cheapest first, wit
   for(const type of types){const candidates=makeCategoryCandidates(products,type,'');
     for(let i=1;i<candidates.length;i++)assert.ok(candidates[i-1].total<=candidates[i].total,type);
     assert.equal(new Set(candidates.map(c=>c.id)).size,candidates.length,type);
-    for(const c of candidates){assert.ok(['CONFIRMED','RULE_DERIVED'].includes(c.compatibility),c.id);assert.equal(c.total,c.lines.reduce((s,l)=>s+l.price*l.quantity,0),c.id);}}
+    for(const c of candidates){assert.ok(['CONFIRMED','RULE_DERIVED','CONDITIONAL'].includes(c.compatibility),c.id);assert.equal(c.compatibility==='CONDITIONAL',c.cautions.length>0,c.id);assert.equal(c.total,c.lines.reduce((s,l)=>s+l.price*l.quantity,0),c.id);}}
 });
 
 test('budget is an absolute limit: no candidate within the budget costs more than it',()=>{
@@ -64,4 +64,16 @@ test('display order puts the package closest to the budget first',()=>{
   assert.equal(sorted[0].total,Math.max(...within.map(c=>c.total)));
   for(let i=1;i<sorted.length;i++)assert.ok(sorted[i-1].total>=sorted[i].total);
   assert.notStrictEqual(sorted,within);assert.equal(within[0].total,Math.min(...within.map(c=>c.total)),'input is not mutated');
+});
+
+test('conditional packages are offered with their open points, after the fully checked ones (FR-19)',()=>{
+  const freestyle=makeCategoryCandidates(products,'fpv','Freestyle');
+  assert.ok(freestyle.length>0,'freestyle packages');
+  for(const c of freestyle){assert.ok(['CONFIRMED','RULE_DERIVED','CONDITIONAL'].includes(c.compatibility));if(c.compatibility==='CONDITIONAL')assert.ok(c.cautions.length>0,c.id);}
+  const all=makeCategoryCandidates(products,'fpv','');
+  const budget=Math.max(...all.map(c=>c.total));
+  const sorted=sortByClosestToBudget(all,budget);
+  const firstConditional=sorted.findIndex(c=>c.compatibility==='CONDITIONAL');
+  assert.ok(firstConditional>0,'checked packages come first');
+  assert.ok(sorted.slice(firstConditional).every(c=>c.compatibility==='CONDITIONAL'));
 });

@@ -36,3 +36,7 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - Rene valideringsfunksjoner i `lib/package-suggestions.ts` med tester.
   - API: `/api/pakkeforslag` (GET, POST) og `/api/pakkeforslag/[id]` (PATCH, DELETE). POST regner pakkene på nytt fra katalogen.
   - Pakkekonsulenten lagrer AI-forslag og handlevognpakker via API; adminsiden leser og endrer via API i stedet for localStorage.
+- [x] T-10 Betingede pakker i pakkekonsulenten (FR-19)
+  - `makeModelCandidates` tar med `CONDITIONAL` og lagrer forbeholdene (`cautions`) på kandidaten.
+  - `sortByClosestToBudget`: kontrollerte før betingede.
+  - Pakkekortet viser varselmerke og forbehold; prompten merker betingede pakker.

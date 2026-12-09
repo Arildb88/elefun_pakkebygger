@@ -37,7 +37,8 @@ export function makeModelCandidates(products: CatalogProduct[], vehicle: Catalog
         const gogglesChoices = rule.gogglesIds?.length ? goggles : [undefined];
         for (const gogglesProduct of gogglesChoices) {
           const evaluation = evaluatePackage(vehicle, battery, charger, controllerIds, products, gogglesProduct);
-          if (!evaluation.canAddToCart || (evaluation.status !== "CONFIRMED" && evaluation.status !== "RULE_DERIVED")) continue;
+          // UNKNOWN and INCOMPATIBLE never reach the customer; CONDITIONAL does, with its open points (FR-19).
+          if (!evaluation.canAddToCart || (evaluation.status !== "CONFIRMED" && evaluation.status !== "RULE_DERIVED" && evaluation.status !== "CONDITIONAL")) continue;
           const lines = packageLines(products, vehicle, battery, charger, { controllerIds, goggles: gogglesProduct });
           candidates.push({
             id: "",
@@ -52,6 +53,7 @@ export function makeModelCandidates(products: CatalogProduct[], vehicle: Catalog
               quantity,
             })),
             compatibility: evaluation.status,
+            cautions: evaluation.status === "CONDITIONAL" ? evaluation.reasons : [],
             evidence: evaluation.evidence.map((entry) => `${entry.part}: ${entry.kind}`),
           });
         }
@@ -75,9 +77,13 @@ export function makeCategoryCandidates(products: CatalogProduct[], vehicleType: 
     .map((candidate, index) => ({ ...candidate, id: `pakke-${index + 1}` }));
 }
 
-/** Display order: the package closest to the budget (most expensive within it) first; ties keep price order. */
+/**
+ * Display order: fully checked packages before conditional ones (FR-19), and within each group the package
+ * closest to the budget (most expensive within it) first; ties keep price order.
+ */
 export function sortByClosestToBudget(candidates: AssistantCandidate[], budget: number) {
-  return [...candidates].sort((a, b) => Math.abs(budget - a.total) - Math.abs(budget - b.total));
+  const conditional = (candidate: AssistantCandidate) => (candidate.compatibility === "CONDITIONAL" ? 1 : 0);
+  return [...candidates].sort((a, b) => conditional(a) - conditional(b) || Math.abs(budget - a.total) - Math.abs(budget - b.total));
 }
 
 /** The budget is an absolute upper limit: `within` never holds a package above it. */

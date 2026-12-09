@@ -12,7 +12,9 @@ export type AssistantCandidate = {
   vehicleName: string;
   total: number;
   lines: AssistantLine[];
-  compatibility: "CONFIRMED" | "RULE_DERIVED";
+  compatibility: "CONFIRMED" | "RULE_DERIVED" | "CONDITIONAL";
+  /** What the customer must check for a CONDITIONAL package (FR-19). Missing on packages saved before T-10. */
+  cautions?: string[];
   evidence: string[];
 };
 
