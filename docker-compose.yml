@@ -1,18 +1,15 @@
 services:
+  # Only the web app runs on the server. The language model runs in each customer's browser (WebLLM),
+  # so a small NAS such as a Synology DS220+ does not have to generate text.
   web:
     build: .
     environment:
       CLOUDFLARE_INCLUDE_PROCESS_ENV: "true"
-      OLLAMA_BASE_URL: "http://ollama:11434"
-      OLLAMA_MODEL: "qwen2.5:1.5b"
     container_name: elefun-pakkebygger
     ports:
-      - "18085:8787"   # NAS host port; nginx on the Oracle VPS proxies to <nas-wg-ip>:18085
+      - "18085:8787"   # NAS host port; nginx on the Oracle VPS proxies to <nas-wg-ip>:18085 over HTTPS
     volumes:
       - wrangler-state:/app/.wrangler/state   # local D1 data survives rebuilds
-    depends_on:
-      ollama:
-        condition: service_started
     command:
       - node
       - --import
@@ -32,14 +29,5 @@ services:
       - "0"
     restart: unless-stopped
 
-  ollama:
-    image: ollama/ollama:latest
-    container_name: elefun-ollama
-    volumes:
-      - ollama-models:/root/.ollama
-    restart: unless-stopped
-    # Ollama is reachable only inside this Compose network; its API is not published to the internet.
-
 volumes:
   wrangler-state:
-  ollama-models:

@@ -47,3 +47,16 @@ Ikke kjørt av Claude (må testes manuelt i nettleser med WebGPU): nedlasting me
 - Kunden må selv trykke «Last ned modell» første gang (FR-04). Er modellen allerede i nettleserens lager, lastes den automatisk.
 - Uten WebGPU/HTTPS vises pakkene innenfor budsjett uten AI-tekst (FR-05).
 - Ugyldig modellsvar prøves én gang til før det vises en feilmelding.
+
+## T-04 Drift på Synology DS220+ (2026-12-09)
+
+| Kontroll | Resultat |
+| --- | --- |
+| `docker compose config --services` | Kun `web` (AC-07) |
+| `node --test` (alle tre filene) | 51 bestått, 1 feilet (samme Helikopter-test som før 004) |
+| `tsc --noEmit` | Ingen feil |
+| `node scripts/run-framework.mjs build` | Bestått |
+
+- Fjernet `ollama`-tjenesten, `OLLAMA_*`-variablene og volumet `ollama-models` fra Compose, og `OLLAMA_*` fra `cloudflare-env.d.ts`.
+- `DOCKER_SERVER_SETUP.md`, `README-local-package-assistant.md` og `README.md` beskriver HTTPS-krav, nettleserkrav, CSP for proxyen og bytte fra Ollama-oppsettet.
+- Ikke kjørt av Claude: `docker compose up` på NAS-en og test gjennom HTTPS-proxyen.

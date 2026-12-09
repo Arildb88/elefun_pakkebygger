@@ -13,5 +13,5 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - `@mlc-ai/web-llm`, `lib/browser-llm.ts`: WebGPU-sjekk, cache-sjekk, nedlasting med fremdrift, generering med JSON-svar.
 - [x] T-03 Kundeflate i `/assistent` (FR-02, FR-04, FR-05, FR-06)
   - Modellkort med samtykke og fremdrift, budsjettvarsel med «Vis rimeligste pakke» og «Bruk … kr som budsjett», validering av modellsvar, lagring av utkast.
-- [ ] T-04 Drift på Synology DS220+ (AC-07)
+- [x] T-04 Drift på Synology DS220+ (AC-07)
   - Fjern Ollama fra `docker-compose.yml`, oppdater `DOCKER_SERVER_SETUP.md` og `README-local-package-assistant.md` (HTTPS-krav, nettleserkrav).

@@ -1,124 +1,107 @@
-# Kjør pakkebyggeren på en Docker-server
+# Kjør pakkebyggeren på en Docker-server (f.eks. Synology DS220+)
 
-Denne veiledningen viser hvordan du starter pakkebyggeren og den lokale Ollama-modellen på en server med Docker Compose, og hvordan du åpner nettsiden fra en annen PC.
+Denne veiledningen viser hvordan du starter pakkebyggeren på en server eller NAS med Docker Compose, og hvordan du åpner nettsiden fra en annen PC.
+
+Serveren kjører bare webappen. Språkmodellen i pakkekonsulenten kjører i hver kundes nettleser (se [README-local-package-assistant.md](README-local-package-assistant.md)), så en NAS med to kjerner holder.
 
 ## Adressene du skal bruke
 
-Oppsettet har to forskjellige nettverksadresser:
-
 | Fra | Adresse | Bruk |
 |---|---|---|
-| Nettleseren på en annen PC | `http://<SERVER-IP>:18085/assistent` | Åpner pakkekonsulenten på serveren |
-| Web-containeren til Ollama-containeren | `http://ollama:11434` | Intern forbindelse mellom Docker-tjenestene |
-| Nettleser på selve serveren | `http://localhost:18085/assistent` | Fungerer bare når nettleseren kjører på serveren |
-| Utviklingsserver startet med `corepack pnpm dev` | Vanligvis `http://localhost:5173` | Lokal utvikling på PC-en, ikke Docker-installasjonen |
+| Kunder og testere | `https://<DOMENE>/assistent` (via reverse proxy) | Pakkekonsulenten med språkmodell i nettleseren |
+| Nettleser på lokalt nett | `http://<SERVER-IP>:18085/` | Butikk og pakkebygger. **Språkmodellen virker ikke her** (krever HTTPS). |
+| Nettleser på selve serveren | `http://localhost:18085/assistent` | Fungerer, `localhost` regnes som sikker |
+| Utviklingsserver startet med `corepack pnpm dev` | Vanligvis `http://localhost:5173` | Lokal utvikling på PC-en |
 
-**Viktig:** Ikke sett `OLLAMA_BASE_URL` til `http://localhost:11434` i web-containeren. Der betyr `localhost` web-containeren selv. Docker Compose setter derfor adressen til `http://ollama:11434`, der `ollama` er tjenestenavnet.
+### HTTPS er påkrevd for språkmodellen
 
-Når en person sitter på en annen PC, skal nettleseren bruke serverens IP-adresse eller domenenavn – ikke `localhost`. Eksempel: `http://192.168.1.50:18085/assistent`.
+Nettlesere tillater WebGPU og modellagring bare over HTTPS eller `localhost`. Pek reverse proxyen (nginx på VPS-en, eller Synologys innebygde reverse proxy med Let's Encrypt-sertifikat) mot `<SERVER-IP>:18085`.
+
+Hvis proxyen setter en Content-Security-Policy, må den tillate at nettleseren henter modellen:
+
+```text
+connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com;
+```
+
+Appen setter ingen CSP selv.
+
+Hurtigtest uten proxy: lag en SSH-tunnel fra PC-en (`ssh -L 18085:localhost:18085 <bruker>@<SERVER-IP>`) og åpne `http://localhost:18085/assistent` på PC-en.
 
 ## Første installasjon
 
-Installer Docker Engine og Docker Compose på serveren. Klon deretter pakkebygger-grenen som inneholder pakkekonsulenten:
+Installer Docker (på Synology: **Container Manager**) og aktiver SSH. Klon deretter grenen:
 
 ```sh
-git clone --branch feature/lokal-pakkekonsulent-test --single-branch https://github.com/Arildb88/elefun_pakkebygger.git
+git clone --branch feat/004-nettlesermodell-og-budsjett --single-branch https://github.com/Arildb88/elefun_pakkebygger.git
 cd elefun_pakkebygger
 docker compose up -d --build
 ```
 
-Last ned språkmodellen én gang:
+Første build tar en stund på en NAS. Det trengs ingen modellnedlasting på serveren.
+
+DS220+ har x86-64-prosessor, så Docker-imaget (`node:22-bookworm-slim`) kjører uten endringer.
+
+## Bytte fra Ollama-oppsettet (`feature/lokal-pakkekonsulent-test`)
 
 ```sh
-docker compose exec ollama ollama pull qwen2.5:1.5b
+cd elefun_pakkebygger
+docker compose down
+git fetch
+git switch feat/004-nettlesermodell-og-budsjett
+docker compose up -d --build --remove-orphans
 ```
 
-Når nedlastingen er ferdig, åpne fra en annen PC:
+`--remove-orphans` fjerner den gamle `elefun-ollama`-containeren. Docker-volumet med Ollama-modellen blir liggende. Slett det når dere ikke skal tilbake (finn navnet med `docker volume ls`):
 
-```text
-http://<SERVER-IP>:18085/assistent
+```sh
+docker volume rm elefun_pakkebygger_ollama-models
 ```
 
-Godkjenningssiden er:
-
-```text
-http://<SERVER-IP>:18085/assistent/godkjenning
-```
-
-Finn serverens IP-adresse med `hostname -I` på Linux. Bytt ut `<SERVER-IP>` med adressen du finner. PC-en som åpner siden, må kunne nå serveren over nettverket.
+Tilbake til Ollama-oppsettet: `docker compose down`, `git switch feature/lokal-pakkekonsulent-test`, `docker compose up -d --build`.
 
 ## Oppdater installasjonen
 
-Gå til prosjektmappen på serveren og hent siste versjon av grenen:
-
 ```sh
-git switch feature/lokal-pakkekonsulent-test
 git pull
 docker compose up -d --build
 ```
 
-Modellen og lokal webtilstand lagres i Docker-volumer. Vanlig `docker compose down` stopper tjenestene uten å slette volumene. **Ikke bruk `docker compose down -v`** hvis modellnedlastingen og tilstanden skal beholdes.
+Lokal webtilstand lagres i Docker-volumet `wrangler-state`. Vanlig `docker compose down` beholder volumet. **Ikke bruk `docker compose down -v`** hvis tilstanden skal beholdes.
 
-## Slik er portene koblet
-
-Compose-oppsettet kobler serverens port `18085` til web-containerens port `8787`:
+## Portene
 
 ```text
 Server:18085  ->  web-container:8787
-web-container ->  http://ollama:11434
 ```
 
-Port `11434` publiseres ikke på serveren. Ollama er bare tilgjengelig internt for Docker-tjenestene. Ikke legg til en portmapping som `11434:11434` med mindre dere har et særskilt behov for å gjøre Ollama tilgjengelig fra vertsmaskinen.
-
-Hvis port `18085` allerede er i bruk, kan vertsporten endres i `docker-compose.yml`, for eksempel:
-
-```yaml
-ports:
-  - "18086:8787"
-```
-
-Da åpner nettleseren `http://<SERVER-IP>:18086/assistent`. Web-containerens interne port forblir `8787`, og Ollama-adressen forblir `http://ollama:11434`.
+Hvis port `18085` allerede er i bruk, endre vertsporten i `docker-compose.yml`, for eksempel `"18086:8787"`, og pek proxyen dit.
 
 ## Brannmur og tilgang
 
-Hvis serveren bruker UFW, kan port `18085` åpnes slik:
-
-```sh
-sudo ufw allow 18085/tcp
-```
-
-Åpne porten i eventuell brannmur eller nettverksregel hos serverleverandøren også. For en server som er tilgjengelig fra internett bør dere bruke HTTPS og begrense hvem som får tilgang, for eksempel gjennom VPN eller en sikret reverse proxy. Ikke eksponer Ollamas port `11434` offentlig.
+Porten `18085` trenger bare være åpen for reverse proxyen (f.eks. over WireGuard). For en server som er tilgjengelig fra internett bør dere bruke HTTPS og begrense hvem som får tilgang.
 
 ## Kontroll og feilsøking
 
-Se om tjenestene kjører:
-
 ```sh
 docker compose ps
+docker compose logs -f web
 ```
 
-Kontroller at modellen er installert:
+Test at serveren finner pakker og håndhever budsjettet:
 
 ```sh
-docker compose exec ollama ollama list
-```
-
-Test forbindelsen fra web-containeren til Ollama:
-
-```sh
-docker compose exec web node -e "fetch('http://ollama:11434/api/tags').then(async r => console.log(r.status, await r.text())).catch(console.error)"
-```
-
-Et svar med HTTP `200` betyr at web-containeren når Ollama. Følg loggene mens du prøver å lage et forslag:
-
-```sh
-docker compose logs -f web ollama
+# For lavt budsjett: forvent "status":"over-budget" og minimumTotal
+curl -s -X POST http://localhost:18085/api/pakkekonsulent -H 'content-type: application/json' \
+  -d '{"vehicleType":"car","subcategory":"","budget":100}'
+# Høyt budsjett: forvent "status":"ok" og pakker med total <= budsjett
+curl -s -X POST http://localhost:18085/api/pakkekonsulent -H 'content-type: application/json' \
+  -d '{"vehicleType":"car","subcategory":"","budget":20000}'
 ```
 
 Vanlige årsaker til feil:
 
-- **Nettsiden åpner ikke fra en annen PC:** bruk serverens IP eller domenenavn, kontroller at TCP-port `18085` er åpnet, og sjekk at PC-en og serveren har nettverkstilgang til hverandre.
-- **Du ser `localhost:5173`:** det er lokal utvikling startet med `corepack pnpm dev`. På Docker-serveren bruker du port `18085` (eller vertsporten dere valgte).
-- **Appen bruker `localhost:11434`:** inne i web-containeren peker dette på web-containeren selv. Bruk Docker-tjenesteadressen `http://ollama:11434`.
-- **Modellen mangler:** kjør `docker compose exec ollama ollama pull qwen2.5:1.5b` og prøv igjen.
+- **«Siden må åpnes over en sikker tilkobling»:** siden er åpnet over `http://<IP>`. Bruk HTTPS-adressen via proxyen, eller en SSH-tunnel til `localhost`.
+- **«Nettleseren din støtter ikke WebGPU»:** bruk nyere Chrome/Edge, Safari 26 eller nyere Firefox på Windows. Pakkene innenfor budsjettet vises fortsatt.
+- **Nedlastingen stopper eller feiler:** sjekk at nettleseren når `huggingface.co` og `raw.githubusercontent.com`, og at en eventuell CSP i proxyen tillater dem.
+- **Nettsiden åpner ikke fra en annen PC:** kontroller proxyen, at TCP-port `18085` er åpen for den, og nettverkstilgangen.
 - **Endret Compose-fil ser ikke ut til å gjelde:** kjør `docker compose up -d --build --force-recreate web`.

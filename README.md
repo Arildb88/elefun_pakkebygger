@@ -25,21 +25,20 @@ Ved lokal innlogging i utviklingsmiljøet kan du bruke `seedy@sites.test`.
 
 ## Lokal AI-test med pakkeforslag
 
-Den vanlige kommandoen `corepack pnpm dev` starter prototypen, men starter ikke språkmodellen. AI-testen ligger i grenen `feature/lokal-pakkekonsulent-test`. Hvis du ikke allerede er på den grenen, hent den én gang:
+AI-testen ligger i grenen `feat/004-nettlesermodell-og-budsjett`. Språkmodellen kjører i nettleseren din (WebGPU), ikke på serveren. Det eldre Ollama-oppsettet ligger i `feature/lokal-pakkekonsulent-test`. Hent grenen én gang:
 
 ```sh
 git fetch origin
-git switch --track origin/feature/lokal-pakkekonsulent-test
+git switch --track origin/feat/004-nettlesermodell-og-budsjett
 ```
 
-Start så webappen og Ollama med Docker:
+Start webappen med `corepack pnpm dev` og åpne `http://localhost:5173/assistent`, eller med Docker:
 
 ```sh
 docker compose up -d --build
-docker compose exec ollama ollama pull qwen2.5:1.5b
 ```
 
-Når modellnedlastingen er ferdig, åpne:
+Første gang trykker du «Last ned modell» på siden (ca. 0,4 GB, lagres i nettleseren). Se [README-local-package-assistant.md](README-local-package-assistant.md) for nettleserkrav. Med Docker åpner du:
 
 - Pakkekonsulenten: [http://localhost:18085/assistent](http://localhost:18085/assistent)
 - Manuell gjennomgang: [http://localhost:18085/assistent/godkjenning](http://localhost:18085/assistent/godkjenning)
