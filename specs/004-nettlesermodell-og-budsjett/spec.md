@@ -15,6 +15,10 @@ Utenfor scope: kundens egen Ollama-installasjon, delte utkast mellom maskiner, e
 - FR-05: Mangler nettleseren WebGPU eller sikker tilkobling (HTTPS), får kunden en forklaring på norsk. Pakker innenfor budsjettet kan likevel vises uten AI-tekst.
 - FR-06: Språkmodellen velger kun blant pakke-ID-er som serveren har kontrollert. Svar med ukjent ID, pakke over budsjettet eller manglende tittel/begrunnelse avvises.
 - FR-07: Kompatibilitet avgjøres fortsatt bare i `lib/compatibility.ts`. Priser kommer bare fra katalogdata.
+- FR-08: Budsjettet kan være et hvilket som helst helt kronebeløp (f.eks. 5 000 kr).
+- FR-09: Hver pakke innenfor budsjettet kan legges i demo-handlevognen fra pakkekonsulenten (utkastet og listen uten AI-tekst) og fra godkjenningssiden. Pakken legges inn uten pakkerabatt.
+- FR-10: Pakker som vises uten AI-tekst kan sendes til godkjenning som utkast uten språkmodell. Utkastet merkes «Uten språkmodell», og alternativene er de samme pakkene innenfor budsjettet.
+- FR-11: Rimeligste pakke over budsjettet (FR-02) kan ikke legges i handlevogn eller sendes til godkjenning direkte; kunden bruker «Bruk … kr som budsjett».
 
 ## Akseptansekriterier
 - AC-01: Gitt budsjett 100 kr i en kategori der rimeligste pakke koster mer, når kunden ber om forslag, så vises varsel med laveste pris, og språkmodellen kalles ikke.
@@ -24,6 +28,9 @@ Utenfor scope: kundens egen Ollama-installasjon, delte utkast mellom maskiner, e
 - AC-05: Gitt en nettleser uten WebGPU, så vises en norsk forklaring, og ingen nedlasting starter.
 - AC-06: Gitt at modellen er lastet ned én gang, når siden lastes på nytt, så lastes modellen fra nettleserens lager uten ny nedlasting.
 - AC-07: Docker Compose-oppsettet starter bare webappen, ingen Ollama-tjeneste.
+- AC-08: Gitt budsjettfeltet, når kunden skriver 5000, så godtar skjemaet verdien.
+- AC-09: Gitt et AI-utkast eller en pakke i listen uten AI-tekst, når kunden trykker «Legg pakken i handlevogn», så ligger pakken med alle deler og samme totalpris i handlevognen.
+- AC-10: Gitt pakker uten AI-tekst, når kunden trykker «Send til godkjenning», så vises utkastet på godkjenningssiden med valgt pakke og status «Venter på godkjenning».
 
 ## Beslutninger gruppa må ta stilling til
 1. Kunden laster ned 0,4–1 GB fra Hugging Face. Ingen kundetekst sendes dit, men nedlastingen avslører IP-adressen for Hugging Face.

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, CircleAlert, Trash2, X } from "lucide-react";
+import { AddPackageToCart } from "@/components/assistant-package-actions";
 import { ASSISTANT_DRAFTS_KEY, type AssistantCandidate, type AssistantDraft } from "@/lib/local-assistant-types";
 
 const money = (value: number) => new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 }).format(value) + " kr";
@@ -98,6 +99,7 @@ export default function AssistantReviewClient() {
 
                 {chosen && <PackageCard candidate={chosen} />}
                 <div className="mt-5 flex flex-wrap gap-2">
+                  {chosen && <AddPackageToCart candidate={chosen} />}
                   <button type="button" onClick={() => update(draft.id, { status: "approved" })} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 font-bold text-white hover:bg-emerald-800"><Check size={18} /> Godkjenn utkast</button>
                   <button type="button" onClick={() => update(draft.id, { status: "rejected" })} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-3 font-bold text-slate-800 hover:bg-slate-100"><X size={18} /> Avvis</button>
                   <button type="button" onClick={() => remove(draft.id)} className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-3 font-semibold text-red-800 hover:bg-red-50"><Trash2 size={18} /> Slett utkast</button>

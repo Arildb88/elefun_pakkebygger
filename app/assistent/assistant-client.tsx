@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent } from "react";
-import { Bot, ChevronDown, CircleAlert, Cpu, Download, ExternalLink, LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
+import type { FormEvent, ReactNode } from "react";
+import { Bot, Check, ChevronDown, CircleAlert, Cpu, Download, ExternalLink, LoaderCircle, Send, Sparkles, TriangleAlert } from "lucide-react";
+import { AddPackageToCart } from "@/components/assistant-package-actions";
 import type { CatalogProduct } from "@/lib/catalog-types";
 import { ASSISTANT_CATEGORIES, getVehicleSubcategories } from "@/lib/assistant-categories";
 import { rules, STATUS_LABELS } from "@/lib/compatibility";
@@ -24,6 +25,8 @@ type ModelState = "unknown" | "not-downloaded" | "cached" | "loading" | "ready" 
 
 const money = (value: number) => `${new Intl.NumberFormat("nb-NO").format(value)} kr`;
 const MAX_ATTEMPTS = 2;
+const NO_MODEL_LABEL = "Uten språkmodell";
+const selectedCandidate = (draft: AssistantDraft) => draft.alternatives.find((candidate) => candidate.id === draft.selectedCandidateId);
 
 /** Asks the browser model to pick among the server's packages; anything outside that list is rejected (FR-06). */
 async function draftFromModel(result: OkResult, modelId: BrowserModelId, onProgress: (progress: number, text: string) => void): Promise<AssistantDraft> {
@@ -114,6 +117,34 @@ export default function AssistantClient({ products }: { products: CatalogProduct
 
   const reportProgress = (value: number, text: string) => setProgress({ value, text });
 
+  function saveDraft(created: AssistantDraft) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ASSISTANT_DRAFTS_KEY) || "[]") as AssistantDraft[];
+      localStorage.setItem(ASSISTANT_DRAFTS_KEY, JSON.stringify([created, ...saved]));
+    } catch {
+      setError("Utkastet kunne ikke lagres i nettleseren.");
+      return;
+    }
+    setPending(null);
+    setDraft(created);
+  }
+
+  /** A draft for review without language-model text (FR-10); the alternatives are the same within-budget packages. */
+  function sendWithoutModel(result: OkResult, candidate: AssistantCandidate) {
+    setError("");
+    saveDraft({
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      model: NO_MODEL_LABEL,
+      title: candidate.vehicleName.replace(/\s+/g, " ").trim().slice(0, 120),
+      summary: `Utkast laget uten språkmodell. Pakken er valgt blant kompatibilitetskontrollerte pakker innenfor budsjettet på ${money(result.customer.budget)}. Skriv en begrunnelse før godkjenning.`,
+      customer: { ...result.customer, vehicleName: candidate.vehicleName },
+      selectedCandidateId: candidate.id,
+      alternatives: result.candidates,
+      status: "waiting",
+    });
+  }
+
   async function writeDraft(result: OkResult) {
     setPhase("writing");
     setModelState((state) => (state === "ready" ? state : "loading"));
@@ -121,10 +152,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
       const created = await draftFromModel(result, modelId, reportProgress);
       loadedModel.current = modelId;
       setModelState("ready");
-      const saved = JSON.parse(localStorage.getItem(ASSISTANT_DRAFTS_KEY) || "[]") as AssistantDraft[];
-      localStorage.setItem(ASSISTANT_DRAFTS_KEY, JSON.stringify([created, ...saved]));
-      setPending(null);
-      setDraft(created);
+      saveDraft(created);
     } catch (reason) {
       setModelState((state) => (state === "loading" ? "error" : state));
       setPending(result);
@@ -244,7 +272,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-semibold text-slate-800">Maksbudsjett (kr)
-              <input type="number" min="1" step="100" required value={budget} onChange={(e) => setBudget(e.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-3 text-base" />
+              <input type="number" min="1" step="1" inputMode="numeric" required value={budget} onChange={(e) => setBudget(e.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-3 text-base" />
               <span className="mt-1 block font-normal text-slate-500">Absolutt øvre grense. Vi foreslår aldri en pakke som koster mer.</span>
             </label>
             <label className="block text-sm font-semibold text-slate-800">Erfaringsnivå
@@ -285,14 +313,14 @@ export default function AssistantClient({ products }: { products: CatalogProduct
               <p className="text-slate-700">{draft.summary}</p>
               <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
                 <p><strong>Kategori:</strong> {draft.customer.categoryLabel}{draft.customer.subcategory ? ` · ${draft.customer.subcategory}` : ""}</p>
-                <p><strong>Valgt modell:</strong> {draft.customer.vehicleName}</p>
-                <p><strong>Totalpris:</strong> {money(draft.alternatives.find((c) => c.id === draft.selectedCandidateId)?.total ?? 0)} (budsjett {money(draft.customer.budget)})</p>
-                <p><strong>Pakkealternativer innenfor budsjett:</strong> {draft.alternatives.length}</p>
+                <p><strong>Budsjett:</strong> {money(draft.customer.budget)} · {draft.alternatives.length} {draft.alternatives.length === 1 ? "pakke passer" : "pakker passer"}</p>
               </div>
+              {selectedCandidate(draft) && <PackageDetails candidate={selectedCandidate(draft)!} actions={<AddPackageToCart candidate={selectedCandidate(draft)!} />} />}
+              <p className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900"><Check size={16} className="shrink-0" /> Utkastet er lagret og venter på godkjenning. Der kan du også velge et annet pakkealternativ.</p>
               <a href="/assistent/godkjenning" className="inline-flex items-center gap-2 rounded-lg bg-[#116ba0] px-4 py-3 font-bold text-white hover:bg-[#0c5682]">Åpne godkjenning <ExternalLink size={16} /></a>
             </div>
           ) : pending ? (
-            <PendingPackages result={pending} support={support} modelUsable={modelUsable} />
+            <PendingPackages result={pending} support={support} modelUsable={modelUsable} onSendToReview={(candidate) => sendWithoutModel(pending, candidate)} />
           ) : (
             <div className="flex h-full min-h-56 flex-col items-center justify-center text-center text-slate-600">
               <Bot size={38} className="mb-3 text-[#116ba0]" />
@@ -386,20 +414,36 @@ function OverBudgetNotice({ result, showCheapest, onToggleCheapest, onUseMinimum
   );
 }
 
-function PendingPackages({ result, support, modelUsable }: { result: OkResult; support: BrowserSupport | null; modelUsable: boolean }) {
+function PendingPackages({ result, support, modelUsable, onSendToReview }: {
+  result: OkResult;
+  support: BrowserSupport | null;
+  modelUsable: boolean;
+  onSendToReview: (candidate: AssistantCandidate) => void;
+}) {
   return (
     <div className="space-y-4">
       <h2 className="text-xl font-bold text-slate-900">{result.candidates.length} {result.candidates.length === 1 ? "pakke passer" : "pakker passer"} budsjettet</h2>
       <p className="text-sm text-slate-700">
         {support?.ok
-          ? modelUsable ? "Språkmodellen kunne ikke lage et forslag. Prøv igjen." : "Last ned AI-modellen over for å få et begrunnet forslag. Du kan også se pakkene uten AI-tekst her."
-          : "Nettleseren kan ikke kjøre språkmodellen, men du kan se pakkene som passer budsjettet."}
+          ? modelUsable ? "Språkmodellen kunne ikke lage et forslag. Prøv igjen, eller velg en pakke under uten AI-tekst." : "Last ned AI-modellen over for å få et begrunnet forslag, eller velg en pakke under uten AI-tekst."
+          : "Nettleseren kan ikke kjøre språkmodellen, men du kan velge blant pakkene som passer budsjettet."}
       </p>
       <div className="space-y-2">
-        {result.candidates.map((candidate) => (
-          <details key={candidate.id} className="rounded-xl border border-slate-200 bg-white">
+        {result.candidates.map((candidate, index) => (
+          <details key={candidate.id} open={index === 0} className="rounded-xl border border-slate-200 bg-white">
             <summary className="flex cursor-pointer items-center justify-between gap-3 p-3 text-sm font-semibold"><span>{candidate.vehicleName}</span><span className="shrink-0">{money(candidate.total)}</span></summary>
-            <div className="border-t border-slate-200 p-3"><PackageDetails candidate={candidate} bare /></div>
+            <div className="border-t border-slate-200 p-3">
+              <PackageDetails
+                candidate={candidate}
+                bare
+                actions={<>
+                  <AddPackageToCart candidate={candidate} />
+                  <button type="button" onClick={() => onSendToReview(candidate)} className="inline-flex items-center gap-2 rounded-lg border border-[#116ba0] px-4 py-2.5 font-bold text-[#116ba0] hover:bg-sky-50">
+                    <Send size={16} aria-hidden /> Send til godkjenning
+                  </button>
+                </>}
+              />
+            </div>
           </details>
         ))}
       </div>
@@ -407,7 +451,7 @@ function PendingPackages({ result, support, modelUsable }: { result: OkResult; s
   );
 }
 
-function PackageDetails({ candidate, bare = false }: { candidate: AssistantCandidate; bare?: boolean }) {
+function PackageDetails({ candidate, bare = false, actions }: { candidate: AssistantCandidate; bare?: boolean; actions?: ReactNode }) {
   const status = STATUS_LABELS[candidate.compatibility];
   return (
     <div className={bare ? "text-sm" : "rounded-xl border border-slate-200 bg-white p-4 text-sm"}>
@@ -423,6 +467,7 @@ function PackageDetails({ candidate, bare = false }: { candidate: AssistantCandi
       </ul>
       <p className="mt-2 flex justify-between border-t border-slate-200 pt-2 font-bold"><span>Totalt</span><span>{money(candidate.total)}</span></p>
       <p className="mt-1 text-xs text-slate-500">Priser er et øyeblikksbilde fra katalogen og kan ha endret seg.</p>
+      {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }

@@ -15,3 +15,6 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - Modellkort med samtykke og fremdrift, budsjettvarsel med «Vis rimeligste pakke» og «Bruk … kr som budsjett», validering av modellsvar, lagring av utkast.
 - [x] T-04 Drift på Synology DS220+ (AC-07)
   - Fjern Ollama fra `docker-compose.yml`, oppdater `DOCKER_SERVER_SETUP.md` og `README-local-package-assistant.md` (HTTPS-krav, nettleserkrav).
+- [x] T-05 Retting etter NAS-test (FR-08–FR-11)
+  - Budsjettfeltet godtar hele kronebeløp (feil: `min=1 step=100` ga bare 4 901 / 5 001).
+  - «Legg pakken i handlevogn» i pakkekonsulenten og på godkjenningssiden; «Send til godkjenning» for pakker uten AI-tekst.

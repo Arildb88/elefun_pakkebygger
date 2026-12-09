@@ -60,3 +60,20 @@ Ikke kjørt av Claude (må testes manuelt i nettleser med WebGPU): nedlasting me
 - Fjernet `ollama`-tjenesten, `OLLAMA_*`-variablene og volumet `ollama-models` fra Compose, og `OLLAMA_*` fra `cloudflare-env.d.ts`.
 - `DOCKER_SERVER_SETUP.md`, `README-local-package-assistant.md` og `README.md` beskriver HTTPS-krav, nettleserkrav, CSP for proxyen og bytte fra Ollama-oppsettet.
 - Ikke kjørt av Claude: `docker compose up` på NAS-en og test gjennom HTTPS-proxyen.
+
+## T-05 Retting etter NAS-test (2026-12-09)
+
+Funn fra test på NAS: budsjettfeltet godtok ikke 5 000 kr (bare 4 901 / 5 001), og det fantes ingen måte å legge pakken i handlevogn eller sende pakker uten AI-tekst til godkjenning.
+
+| Kontroll | Resultat |
+| --- | --- |
+| `tsc --noEmit` | Ingen feil |
+| `node --test` (alle tre filene) | 51 bestått, 1 feilet (samme Helikopter-test som før 004) |
+| `node scripts/run-framework.mjs build` | Bestått |
+| `eslint app/assistent` | 1 feil i `review-client.tsx` (`setState` i effekt). Fantes før endringen. |
+
+- Budsjettfeltet: `min=1 step=1` (AC-08).
+- «Legg pakken i handlevogn» på AI-utkastet, i listen uten AI-tekst og på godkjenningssiden, uten pakkerabatt (AC-09).
+- «Send til godkjenning» i listen uten AI-tekst lager et utkast merket «Uten språkmodell» (AC-10).
+- Rimeligste pakke over budsjettet har fortsatt bare «Bruk … kr som budsjett» (FR-11).
+- Må testes manuelt i nettleser: AC-08–AC-10.
