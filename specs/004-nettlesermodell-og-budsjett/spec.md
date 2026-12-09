@@ -1,0 +1,31 @@
+# 004 – Språkmodell i nettleseren og budsjett som absolutt grense
+
+Status: utkast, ikke godkjent av gruppa.
+
+## Mål
+Pakkekonsulenten (`/assistent`) skal kunne kjøre på en Synology DS220+ (2 kjerner) uten at serveren kjører språkmodellen. Modellen lastes ned til og kjøres på kundens egen maskin. Budsjettet kunden oppgir er en absolutt øvre grense: kunden får aldri foreslått en pakke som koster mer.
+
+Utenfor scope: kundens egen Ollama-installasjon, delte utkast mellom maskiner, endringer i kompatibilitetsreglene.
+
+## Funksjonelle krav
+- FR-01: Budsjettet er en absolutt øvre grense. Ingen pakke med totalpris over budsjettet foreslås eller vises som alternativ i utkastet.
+- FR-02: Finnes ingen kompatibel pakke innenfor budsjettet, varsles kunden tydelig. Varselet viser laveste totalpris for valgt kategori og underkategori, med en knapp som viser den rimeligste pakken (deler, priser, kompatibilitetsstatus) og en knapp som bruker denne prisen som nytt budsjett. Språkmodellen brukes ikke i dette tilfellet.
+- FR-03: Språkmodellen kjører i kundens nettleser (WebGPU). Serveren kjører og leverer ingen modell. Modellfilene hentes fra modellens offentlige nedlastingskilde (Hugging Face).
+- FR-04: Før nedlasting får kunden vite modellens omtrentlige størrelse og at den kjører lokalt på maskinen, og må selv starte nedlastingen. Fremdrift vises. Modellen lagres i nettleseren og lastes ikke ned på nytt ved neste besøk.
+- FR-05: Mangler nettleseren WebGPU eller sikker tilkobling (HTTPS), får kunden en forklaring på norsk. Pakker innenfor budsjettet kan likevel vises uten AI-tekst.
+- FR-06: Språkmodellen velger kun blant pakke-ID-er som serveren har kontrollert. Svar med ukjent ID, pakke over budsjettet eller manglende tittel/begrunnelse avvises.
+- FR-07: Kompatibilitet avgjøres fortsatt bare i `lib/compatibility.ts`. Priser kommer bare fra katalogdata.
+
+## Akseptansekriterier
+- AC-01: Gitt budsjett 100 kr i en kategori der rimeligste pakke koster mer, når kunden ber om forslag, så vises varsel med laveste pris, og språkmodellen kalles ikke.
+- AC-02: Gitt varselet i AC-01, når kunden trykker «Vis rimeligste pakke», så vises delene, prisene og totalprisen som tilsvarer laveste pris.
+- AC-03: Gitt varselet i AC-01, når kunden trykker «Bruk … kr som budsjett», så settes budsjettet til laveste pris og et forslag lages.
+- AC-04: Gitt et budsjett der minst én pakke passer, så har alle alternativer i utkastet totalpris ≤ budsjettet.
+- AC-05: Gitt en nettleser uten WebGPU, så vises en norsk forklaring, og ingen nedlasting starter.
+- AC-06: Gitt at modellen er lastet ned én gang, når siden lastes på nytt, så lastes modellen fra nettleserens lager uten ny nedlasting.
+- AC-07: Docker Compose-oppsettet starter bare webappen, ingen Ollama-tjeneste.
+
+## Beslutninger gruppa må ta stilling til
+1. Kunden laster ned 0,4–1 GB fra Hugging Face. Ingen kundetekst sendes dit, men nedlastingen avslører IP-adressen for Hugging Face.
+2. Små modeller (0,5B/1,5B) skriver svakere norsk. Begrunnelsen må fortsatt gjennomgås manuelt på godkjenningssiden.
+3. WebGPU krever nyere nettleser (Chrome/Edge 113+, Safari 26, nyere Firefox på Windows) og HTTPS.

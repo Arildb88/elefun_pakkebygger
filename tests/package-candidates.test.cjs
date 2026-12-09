@@ -1,0 +1,53 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const ts=require('typescript');
+const products=require('../data/catalog-snapshot.json');const mappings=require('../data/model-accessories.json');const evidenceLinks=require('../data/compatibility-evidence.json');
+
+// Load the TypeScript modules the same way tests/catalog.test.cjs does, wiring the "@/" imports by hand.
+const load=(file,deps)=>{const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;const mod={exports:{}};new Function('require','module','exports',js)(name=>name in deps?deps[name]:require(name),mod,mod.exports);return mod.exports;};
+const compatibility=load('lib/compatibility.ts',{'@/data/model-accessories.json':mappings,'@/data/compatibility-evidence.json':evidenceLinks});
+const categories=load('lib/assistant-categories.ts',{'@/lib/compatibility':compatibility});
+const {makeCategoryCandidates,splitByBudget}=load('lib/package-candidates.ts',{'@/lib/compatibility':compatibility,'@/lib/assistant-categories':categories});
+const {buildConsultantPrompt,promptOptions}=load('lib/package-prompt.ts',{});
+
+const types=Object.keys(categories.ASSISTANT_CATEGORIES).filter(type=>makeCategoryCandidates(products,type,'').length);
+
+test('every category with reviewed models yields candidates, cheapest first, with unique ids',()=>{
+  assert.ok(types.length>=4,types.join(','));
+  for(const type of types){const candidates=makeCategoryCandidates(products,type,'');
+    for(let i=1;i<candidates.length;i++)assert.ok(candidates[i-1].total<=candidates[i].total,type);
+    assert.equal(new Set(candidates.map(c=>c.id)).size,candidates.length,type);
+    for(const c of candidates){assert.ok(['CONFIRMED','RULE_DERIVED'].includes(c.compatibility),c.id);assert.equal(c.total,c.lines.reduce((s,l)=>s+l.price*l.quantity,0),c.id);}}
+});
+
+test('budget is an absolute limit: no candidate within the budget costs more than it',()=>{
+  for(const type of types){const candidates=makeCategoryCandidates(products,type,'');const totals=candidates.map(c=>c.total);
+    for(const budget of [totals[0],Math.round((totals[0]+totals.at(-1))/2),totals.at(-1),totals.at(-1)*10]){
+      const {within,cheapest}=splitByBudget(candidates,budget);
+      assert.ok(within.length>0,type+' '+budget);
+      for(const c of within)assert.ok(c.total<=budget,`${type}: ${c.total} > ${budget}`);
+      assert.equal(cheapest.total,totals[0]);}}
+});
+
+test('a budget below the cheapest package gives no candidates and reports the minimum price',()=>{
+  for(const type of types){const candidates=makeCategoryCandidates(products,type,'');const minimum=candidates[0].total;
+    const {within,cheapest}=splitByBudget(candidates,minimum-1);
+    assert.deepEqual(within,[]);assert.equal(cheapest.total,minimum);assert.equal(cheapest.id,candidates[0].id);
+    assert.equal(splitByBudget(candidates,100).within.length,0,type);}
+});
+
+test('subcategory minimum reflects only that subcategory',()=>{
+  const cars=products.filter(p=>p.kind==='vehicle'&&p.vehicleType==='car'&&mappings[p.id]);
+  const subs=[...new Set(cars.flatMap(v=>categories.getVehicleSubcategories(v,products)))];
+  for(const sub of subs){const candidates=makeCategoryCandidates(products,'car',sub);if(!candidates.length)continue;
+    for(const c of candidates)assert.ok(categories.getVehicleSubcategories(products.find(p=>p.id===c.vehicleId),products).includes(sub));
+    assert.ok(splitByBudget(candidates,0).cheapest.total>=makeCategoryCandidates(products,'car','')[0].total);}
+});
+
+test('an empty candidate list has no cheapest package',()=>{assert.deepEqual(splitByBudget([],5000),{within:[],cheapest:undefined});});
+
+test('prompt contains only the allowed options and no fallback above the budget',()=>{
+  const candidates=makeCategoryCandidates(products,types[0],'');const {within}=splitByBudget(candidates,candidates[0].total);
+  const prompt=buildConsultantPrompt({categoryLabel:'X',subcategory:'',budget:candidates[0].total,experience:'Nybegynner',ageGroup:'Voksen',needs:''},promptOptions(within,products));
+  const data=JSON.parse(prompt.split('\n\n').at(-1));
+  assert.deepEqual(data.options.map(o=>o.id),within.map(c=>c.id));
+  assert.doesNotMatch(prompt,/rimeligste alternativet/);
+});
