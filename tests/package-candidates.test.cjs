@@ -5,7 +5,10 @@ const products=require('../data/catalog-snapshot.json');const mappings=require('
 const load=(file,deps)=>{const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;const mod={exports:{}};new Function('require','module','exports',js)(name=>name in deps?deps[name]:require(name),mod,mod.exports);return mod.exports;};
 const compatibility=load('lib/compatibility.ts',{'@/data/model-accessories.json':mappings,'@/data/compatibility-evidence.json':evidenceLinks});
 const categories=load('lib/assistant-categories.ts',{'@/lib/compatibility':compatibility});
-const {makeCategoryCandidates,splitByBudget,sortByClosestToBudget}=load('lib/package-candidates.ts',{'@/lib/compatibility':compatibility,'@/lib/assistant-categories':categories});
+const fpvSpecs=require('../data/fpv-specs.json');
+const flight=load('lib/flight-time.ts',{'@/data/fpv-specs.json':fpvSpecs});
+const batteryPlan=load('lib/battery-plan.ts',{});
+const {makeCategoryCandidates,makeModelCandidates,splitByBudget,sortByClosestToBudget}=load('lib/package-candidates.ts',{'@/lib/compatibility':compatibility,'@/lib/assistant-categories':categories,'@/lib/battery-plan':batteryPlan,'@/lib/flight-time':flight});
 const {buildConsultantPrompt,promptOptions}=load('lib/package-prompt.ts',{});
 
 const types=Object.keys(categories.ASSISTANT_CATEGORIES).filter(type=>makeCategoryCandidates(products,type,'').length);
@@ -45,11 +48,11 @@ test('subcategory minimum reflects only that subcategory',()=>{
 test('an empty candidate list has no cheapest package',()=>{assert.deepEqual(splitByBudget([],5000),{within:[],cheapest:undefined});});
 
 test('prompt offers only within-budget packages, one per model, and fits a small browser model',()=>{
-  for(const type of types){const candidates=makeCategoryCandidates(products,type,'');
+  for(const request of [undefined,{batteries:6,minutes:45}])for(const type of types){const candidates=makeCategoryCandidates(products,type,'',request);
     for(const budget of [candidates[0].total,candidates.at(-1).total]){const {within}=splitByBudget(candidates,budget);
-      const prompt=buildConsultantPrompt({categoryLabel:'X',subcategory:'',budget,experience:'Nybegynner',ageGroup:'Voksen',needs:'x'.repeat(1000)},promptOptions(within,products));
+      const prompt=buildConsultantPrompt({categoryLabel:'X',subcategory:'',budget,experience:'Nybegynner',ageGroup:'Voksen',needs:'x'.repeat(1000),batteries:request?.batteries,targetMinutes:request?.minutes},promptOptions(within,products));
       const data=JSON.parse(prompt.split('\n\n').at(-1));const ids=data.options.map(o=>o.id);
-      assert.ok(ids.length>=1&&ids.length<=8,type);
+      assert.ok(ids.length>=1&&ids.length<=7,type);
       for(const id of ids)assert.ok(within.some(c=>c.id===id),type+' '+id);
       assert.equal(new Set(data.options.map(o=>o.model)).size,ids.length,type);
       // ~3 characters per token for Norwegian JSON keeps this well under the 4 096-token window.
@@ -93,4 +96,62 @@ test('new FPV models give packages in the right subcategory, with catalog prices
   for(const c of [...freestyle,...whoop].filter(c=>['67561','73853','75066'].includes(c.vehicleId)))
     for(const l of c.lines)assert.equal(l.price,byId[l.productId].price,c.id+' '+l.productId);
   assert.ok(whoop.filter(c=>c.vehicleId==='75066').every(c=>c.lines.some(l=>l.productId==='69438')),'XT60 to XT30 cable in every Mobula7 O4 package');
+});
+
+// --- T-14: batteries and flight time (FR-23–FR-26) ---
+const {parseBatteryRequest,packSize,planBatteries}=batteryPlan;
+const byId=Object.fromEntries(products.map(p=>[p.id,p]));
+const batteryLine=(c,id)=>c.lines.find(l=>l.productId===id);
+
+test('reads a battery count or a time from the customer\'s own words',()=>{
+  assert.deepEqual(parseBatteryRequest('Vil ha 4 batterier'),{batteries:4,minutes:null});
+  assert.deepEqual(parseBatteryRequest('3 ekstra batterier og 30 min flytid'),{batteries:3,minutes:30});
+  assert.deepEqual(parseBatteryRequest('fly i 1 time'),{batteries:null,minutes:60});
+  assert.deepEqual(parseBatteryRequest('en halvtime om gangen'),{batteries:null,minutes:30});
+  assert.deepEqual(parseBatteryRequest('3S 2200mAh, budsjett 5000'),{batteries:null,minutes:null});
+  assert.equal(parseBatteryRequest('99 batterier').batteries,20);
+});
+
+test('pack size comes from Elefun\'s product name',()=>{
+  assert.equal(packSize(byId['73773']),4);assert.equal(packSize(byId['74497']),5);assert.equal(packSize(byId['52876']),5);assert.equal(packSize(byId['69200']),1);
+});
+
+test('30 min for the Air75 II buys enough 4-packs, and the price includes them (AC-23)',()=>{
+  const plain=makeModelCandidates(products,byId['73850']);const asked=makeModelCandidates(products,byId['73850'],{batteries:null,minutes:30});
+  const c=asked.find(x=>batteryLine(x,'73773'));const p=plain.find(x=>batteryLine(x,'73773')&&x.lines.length===c.lines.length&&x.lines.every((l,i)=>l.productId===c.lines[i].productId));
+  assert.ok(c.batteryPlan.batteries>=4,'at least 4 batteries');
+  assert.ok(c.batteryPlan.totalMinutes>=30);
+  assert.equal(batteryLine(c,'73773').quantity,c.batteryPlan.units);
+  assert.equal(c.total,p.total+(c.batteryPlan.units-1)*byId['73773'].price);
+});
+
+test('a battery count rounds up to whole sets for a model that uses two at once (AC-24)',()=>{
+  const two=products.find(p=>p.kind==='vehicle'&&p.batteryCount===2&&makeModelCandidates(products,p).length);
+  const c=makeModelCandidates(products,two,{batteries:3,minutes:null}).find(x=>x.batteryPlan&&x.batteryPlan.batteries>0);
+  assert.equal(c.batteryPlan.batteries%2,0);assert.ok(c.batteryPlan.batteries>=4);
+});
+
+test('no time is guessed: without data the package keeps one set and says why (AC-25)',()=>{
+  const plane=products.find(p=>p.kind==='vehicle'&&p.vehicleType==='plane'&&makeModelCandidates(products,p).some(c=>c.lines.some(l=>l.kind==='battery')));
+  const c=makeModelCandidates(products,plane,{batteries:null,minutes:60}).find(x=>x.lines.some(l=>l.kind==='battery'));
+  assert.equal(c.batteryPlan.totalMinutes,null);assert.match(c.batteryPlan.note,/kan ikke anslås/);
+  assert.equal(c.batteryPlan.batteries,plane.batteryCount*c.batteryPlan.perUnit);
+  const kit=makeModelCandidates(products,byId['61677'],{batteries:4,minutes:null})[0];
+  assert.equal(kit.batteryPlan.batteries,0);assert.match(kit.batteryPlan.note,/følger med/);
+});
+
+test('the budget limit covers all requested batteries (AC-26)',()=>{
+  const plain=makeCategoryCandidates(products,'fpv','Whoop');const asked=makeCategoryCandidates(products,'fpv','Whoop',{batteries:12,minutes:null});
+  const budget=plain[0].total;
+  assert.ok(splitByBudget(plain,budget).within.length>0);
+  for(const c of splitByBudget(asked,budget).within)assert.ok(c.total<=budget);
+  assert.ok(splitByBudget(asked,budget).cheapest.total>=budget||splitByBudget(asked,budget).within.every(c=>c.batteryPlan.batteries===0),'minimum price includes the batteries');
+});
+
+test('packages that meet the battery request come before those that cannot (FR-25)',()=>{
+  const asked=makeCategoryCandidates(products,'fpv','Whoop',{batteries:null,minutes:30});
+  const sorted=sortByClosestToBudget(asked,20000);
+  const firstUnmet=sorted.findIndex(c=>c.batteryPlan?.note);
+  assert.ok(firstUnmet>0,'some packages meet the request and come first');
+  assert.ok(sorted.slice(firstUnmet).every(c=>c.batteryPlan?.note));
 });

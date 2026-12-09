@@ -152,6 +152,8 @@ export default function AssistantReviewClient() {
 
                 <p className="mt-3 rounded-lg bg-[var(--well)] px-3 py-2 text-sm text-[var(--ink-2)]">
                   {draft.customer.experience} · {draft.customer.ageGroup} · maks <span className="price text-[var(--ink)]">{money(draft.customer.budget)}</span>
+                  {draft.customer.batteries ? <> · ønsker <span className="price text-[var(--ink)]">{draft.customer.batteries}</span> batterier</> : null}
+                  {draft.customer.targetMinutes ? <> · ønsker <span className="price text-[var(--ink)]">{draft.customer.targetMinutes}</span> min</> : null}
                   {draft.customer.needs && <><br />«{draft.customer.needs}»</>}
                 </p>
 

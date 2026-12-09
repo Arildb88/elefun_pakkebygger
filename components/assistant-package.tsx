@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Check, ChevronDown, ShoppingCart, TriangleAlert } from "lucide-react";
+import { BatteryFull, Check, ChevronDown, ShoppingCart, TriangleAlert } from "lucide-react";
 import { readCart, writeCart } from "@/lib/cart";
 import { cleanName } from "@/lib/store";
 import { STATUS_LABELS } from "@/lib/compatibility";
@@ -41,6 +41,24 @@ export function AddPackageToCart({ candidate, onAdded }: { candidate: AssistantC
   );
 }
 
+/** What the package has against the customer's battery or time request (FR-26). Times are estimates and say so. */
+function BatteryLine({ plan }: { plan: NonNullable<AssistantCandidate["batteryPlan"]> }) {
+  const packs = plan.perUnit > 1 ? ` (${plan.units} × ${plan.perUnit}-pakning)` : "";
+  const time = plan.totalMinutes !== null ? ` · ca. ${Math.round(plan.totalMinutes)} min ${plan.timeWord} totalt` : "";
+  return (
+    <div className="mt-3 text-sm text-[var(--ink-2)]">
+      {plan.batteries > 0 && (
+        <p className="flex items-center gap-1.5">
+          <BatteryFull size={16} className="shrink-0 text-[var(--blue)]" aria-hidden />
+          <span><strong className="price font-semibold text-[var(--ink)]">{plan.batteries} batterier</strong>{packs}{time}</span>
+        </p>
+      )}
+      {plan.totalMinutes !== null && plan.batteries > 0 && <p className="mt-0.5 pl-[22px] text-xs text-[var(--ink-3)]">Anslått{plan.basis === "stated" ? " ut fra Elefuns oppgitte tid" : " ut fra vekt og batteri"}. Faktisk tid varierer med kjørestil, vind og temperatur.</p>}
+      {plan.note && <p className="mt-1 text-xs text-[var(--ink-3)]">{plan.note}</p>}
+    </div>
+  );
+}
+
 /** One package: name, price and status up front; the parts are folded away until asked for. */
 export function PackageCard({ candidate, actions, highlight = false, defaultOpen = false }: {
   candidate: AssistantCandidate;
@@ -63,6 +81,7 @@ export function PackageCard({ candidate, actions, highlight = false, defaultOpen
           ? <span className="status bg-[var(--warn-bg)] text-[var(--warn-ink)]" title={status.help}><TriangleAlert size={14} className="mr-1" aria-hidden />{status.label}</span>
           : <span className="status bg-[var(--ok-bg)] text-[var(--ok-ink)]" title={status.help}><Check size={14} className="mr-1" aria-hidden />{status.label}</span>}
       </p>
+      {candidate.batteryPlan && <BatteryLine plan={candidate.batteryPlan} />}
       {conditional && (
         <div className="mt-3 rounded-lg border border-[var(--warn-line)] bg-[var(--warn-bg)] px-3 py-2 text-sm text-[var(--warn-ink)]">
           <p className="font-semibold">Sjekk dette før du kjøper:</p>

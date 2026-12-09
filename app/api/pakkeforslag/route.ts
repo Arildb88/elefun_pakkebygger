@@ -1,6 +1,6 @@
 import { loadCatalog } from "@/lib/catalog";
 import { makeCategoryCandidates, splitByBudget } from "@/lib/package-candidates";
-import { buildSuggestion, parseSuggestionInput } from "@/lib/package-suggestions";
+import { batteryRequestOf, buildSuggestion, parseSuggestionInput } from "@/lib/package-suggestions";
 import { StoreUnavailableError, getSuggestion, insertSuggestion, listSuggestions, updateSuggestion } from "@/lib/package-store";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
 
     // Never trust the browser's package or price: recalculate from the catalog (FR-18).
     const products = await loadCatalog();
-    const { within } = splitByBudget(makeCategoryCandidates(products, input.customer.vehicleType, input.customer.subcategory), input.customer.budget);
+    const { within } = splitByBudget(makeCategoryCandidates(products, input.customer.vehicleType, input.customer.subcategory, batteryRequestOf(input.customer)), input.customer.budget);
     const draft = buildSuggestion(input, within, crypto.randomUUID(), new Date().toISOString());
     if (!draft) return Response.json({ error: "Pakken finnes ikke innenfor budsjettet." }, { status: 422 });
     await insertSuggestion(draft);

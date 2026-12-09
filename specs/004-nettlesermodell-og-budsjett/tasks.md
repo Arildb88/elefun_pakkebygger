@@ -46,3 +46,7 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - Produkter, bilder og kilder i `catalog-snapshot.json`, `product-image-sources.json`, `fpv-specs.json`; regler og kildelenker i `model-accessories.json` og `compatibility-evidence.json`; kilder i `docs/research/elefun-sources.md`; ny katalogrevisjon.
 - [x] T-13 Rette Air75 II-lader og Nazgul F5-batteri (FR-22)
   - Forbehold om hovedlader på 73850; 72405 byttes med 67444 på 70433. Tester oppdateres.
+- [x] T-14 Antall batterier og flytid i pakkeforslaget (FR-23–FR-26)
+  - `lib/battery-plan.ts`: tolke tekst, pakningsstørrelse og batteriplan, med tester.
+  - Kandidatene bygges med riktig antall batterier før budsjettfilteret.
+  - Skjemafelt, pakkekort, prompt og adminside viser ønsket og levert antall.

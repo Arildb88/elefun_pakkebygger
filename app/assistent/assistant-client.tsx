@@ -97,6 +97,8 @@ export default function AssistantClient({ products }: { products: CatalogProduct
   const [experience, setExperience] = useState("Nybegynner");
   const [ageGroup, setAgeGroup] = useState("Voksen");
   const [needs, setNeeds] = useState("");
+  const [batteries, setBatteries] = useState("");
+  const [targetMinutes, setTargetMinutes] = useState("");
 
   const [support, setSupport] = useState<BrowserSupport | null>(null);
   const [modelId, setModelId] = useState("");
@@ -195,7 +197,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
       const response = await fetch("/api/pakkekonsulent", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ vehicleType, subcategory, budget: budgetValue, experience, ageGroup, needs }),
+        body: JSON.stringify({ vehicleType, subcategory, budget: budgetValue, experience, ageGroup, needs, batteries, targetMinutes }),
       });
       result = await response.json() as ConsultantResponse;
     } catch {
@@ -289,8 +291,17 @@ export default function AssistantClient({ products }: { products: CatalogProduct
                 </select>
               </label>
             </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={labelClass}>Antall batterier <span className="font-normal text-[var(--ink-3)]">(valgfritt)</span>
+                <input type="number" min="1" max="20" step="1" inputMode="numeric" value={batteries} onChange={(e) => setBatteries(e.target.value)} placeholder="1" className={`${fieldClass} price`} />
+              </label>
+              <label className={labelClass}>Ønsket flytid totalt <span className="font-normal text-[var(--ink-3)]">(min, valgfritt)</span>
+                <input type="number" min="1" max="300" step="1" inputMode="numeric" value={targetMinutes} onChange={(e) => setTargetMinutes(e.target.value)} placeholder="For eksempel 30" className={`${fieldClass} price`} />
+              </label>
+            </div>
+            <p className={`${hintClass} !-mt-2`}>Vi legger til nok batterier i pakken og holder oss innenfor budsjettet. Du kan også skrive det i beskrivelsen, for eksempel «4 batterier» eller «30 min flytid».</p>
             <label className={labelClass}>Beskriv behovet <span className="font-normal text-[var(--ink-3)]">(valgfritt)</span>
-              <textarea value={needs} onChange={(e) => setNeeds(e.target.value)} rows={3} placeholder="For eksempel: gave til en nybegynner, enkel å bruke." className={`${fieldClass} resize-y`} />
+              <textarea value={needs} onChange={(e) => setNeeds(e.target.value)} rows={3} placeholder="For eksempel: gave til en nybegynner, vil fly 30 min om gangen." className={`${fieldClass} resize-y`} />
             </label>
             <button type="submit" disabled={busy || !categories.length} className="btn-build w-full disabled:cursor-wait disabled:opacity-70">
               {busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : <Sparkles size={18} aria-hidden />}
@@ -422,7 +433,7 @@ function OverBudgetNotice({ result, showCheapest, onToggleCheapest, onUseMinimum
         <TriangleAlert size={20} aria-hidden />
         <div>
           <h2 className="font-sans text-base font-semibold tracking-normal">Ingen pakker innenfor <span className="price">{money(result.customer.budget)}</span></h2>
-          <p className="mt-1">Rimeligste kompatible pakke i {categoryText(result.customer)} koster <strong className="price">{money(result.minimumTotal)}</strong>.</p>
+          <p className="mt-1">Rimeligste kompatible pakke i {categoryText(result.customer)}{result.customer.batteries || result.customer.targetMinutes ? ", med batteriene du ba om," : ""} koster <strong className="price">{money(result.minimumTotal)}</strong>.</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

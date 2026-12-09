@@ -5,8 +5,9 @@ const products=require('../data/catalog-snapshot.json');const mappings=require('
 const load=(file,deps)=>{const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;const mod={exports:{}};new Function('require','module','exports',js)(name=>name in deps?deps[name]:require(name),mod,mod.exports);return mod.exports;};
 const compatibility=load('lib/compatibility.ts',{'@/data/model-accessories.json':mappings,'@/data/compatibility-evidence.json':evidenceLinks});
 const categories=load('lib/assistant-categories.ts',{'@/lib/compatibility':compatibility});
-const candidatesLib=load('lib/package-candidates.ts',{'@/lib/compatibility':compatibility,'@/lib/assistant-categories':categories});
-const {parseCustomer,parseSuggestionInput,buildSuggestion,parsePatch}=load('lib/package-suggestions.ts',{'@/lib/assistant-categories':categories,'@/lib/package-candidates':candidatesLib});
+const flight=load('lib/flight-time.ts',{'@/data/fpv-specs.json':require('../data/fpv-specs.json')});const batteryPlan=load('lib/battery-plan.ts',{});
+const candidatesLib=load('lib/package-candidates.ts',{'@/lib/compatibility':compatibility,'@/lib/assistant-categories':categories,'@/lib/battery-plan':batteryPlan,'@/lib/flight-time':flight});
+const {parseCustomer,parseSuggestionInput,buildSuggestion,parsePatch}=load('lib/package-suggestions.ts',{'@/lib/assistant-categories':categories,'@/lib/package-candidates':candidatesLib,'@/lib/battery-plan':batteryPlan});
 
 const all=candidatesLib.makeCategoryCandidates(products,'car','');
 const budget=all[Math.floor(all.length/2)].total;

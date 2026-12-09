@@ -2,6 +2,17 @@ import type { CatalogProduct } from "@/lib/catalog-types";
 import { getVehicleSubcategories, type AssistantVehicleType } from "@/lib/assistant-categories";
 import { controllerIdsFor, evaluatePackage, packageLines, rules } from "@/lib/compatibility";
 import type { AssistantCandidate } from "@/lib/local-assistant-types";
+import { planBatteries, type BatteryRequest } from "@/lib/battery-plan";
+import { driveTime, flightTime } from "@/lib/flight-time";
+
+const NO_REQUEST: BatteryRequest = { batteries: null, minutes: null };
+
+/** Time for one set of batteries, from lib/flight-time.ts. Without data there is no estimate (FR-25). */
+function timeFor(vehicle: CatalogProduct, battery: CatalogProduct | undefined) {
+  if (vehicle.vehicleType === "fpv") return flightTime(vehicle, battery);
+  if (vehicle.vehicleType === "car") return driveTime(vehicle, battery);
+  return null;
+}
 
 function productById(products: CatalogProduct[], id: string, kind: CatalogProduct["kind"]) {
   return products.find((product) => product.id === id && product.kind === kind);
@@ -11,7 +22,7 @@ function productById(products: CatalogProduct[], id: string, kind: CatalogProduc
  * Every reviewed package for one model. Compatibility is decided only by evaluatePackage in
  * lib/compatibility.ts; this function just enumerates the documented choices and keeps those it accepts.
  */
-export function makeModelCandidates(products: CatalogProduct[], vehicle: CatalogProduct): AssistantCandidate[] {
+export function makeModelCandidates(products: CatalogProduct[], vehicle: CatalogProduct, request: BatteryRequest = NO_REQUEST): AssistantCandidate[] {
   const rule = rules[vehicle.id];
   if (!rule) return [];
 
@@ -39,7 +50,10 @@ export function makeModelCandidates(products: CatalogProduct[], vehicle: Catalog
           const evaluation = evaluatePackage(vehicle, battery, charger, controllerIds, products, gogglesProduct);
           // UNKNOWN and INCOMPATIBLE never reach the customer; CONDITIONAL does, with its open points (FR-19).
           if (!evaluation.canAddToCart || (evaluation.status !== "CONFIRMED" && evaluation.status !== "RULE_DERIVED" && evaluation.status !== "CONDITIONAL")) continue;
-          const lines = packageLines(products, vehicle, battery, charger, { controllerIds, goggles: gogglesProduct });
+          const batteryPlan = planBatteries(request, vehicle, battery, timeFor(vehicle, battery));
+          // The battery count follows the request; the price and the budget check include every battery (FR-24).
+          const lines = packageLines(products, vehicle, battery, charger, { controllerIds, goggles: gogglesProduct })
+            .map((line) => battery && batteryPlan && line.product.id === battery.id ? { ...line, quantity: batteryPlan.units } : line);
           candidates.push({
             id: "",
             vehicleId: vehicle.id,
@@ -54,6 +68,7 @@ export function makeModelCandidates(products: CatalogProduct[], vehicle: Catalog
             })),
             compatibility: evaluation.status,
             cautions: evaluation.status === "CONDITIONAL" ? evaluation.reasons : [],
+            batteryPlan,
             evidence: evaluation.evidence.map((entry) => `${entry.part}: ${entry.kind}`),
           });
         }
@@ -64,7 +79,7 @@ export function makeModelCandidates(products: CatalogProduct[], vehicle: Catalog
 }
 
 /** All reviewed packages in a category (and optional subcategory), cheapest first, with stable ids. */
-export function makeCategoryCandidates(products: CatalogProduct[], vehicleType: AssistantVehicleType, subcategory: string): AssistantCandidate[] {
+export function makeCategoryCandidates(products: CatalogProduct[], vehicleType: AssistantVehicleType, subcategory: string, request: BatteryRequest = NO_REQUEST): AssistantCandidate[] {
   const vehicles = products.filter((product) =>
     product.kind === "vehicle" &&
     product.vehicleType === vehicleType &&
@@ -72,18 +87,19 @@ export function makeCategoryCandidates(products: CatalogProduct[], vehicleType: 
     (!subcategory || getVehicleSubcategories(product, products).includes(subcategory)),
   );
   return vehicles
-    .flatMap((vehicle) => makeModelCandidates(products, vehicle))
+    .flatMap((vehicle) => makeModelCandidates(products, vehicle, request))
     .sort((a, b) => a.total - b.total)
     .map((candidate, index) => ({ ...candidate, id: `pakke-${index + 1}` }));
 }
 
 /**
- * Display order: fully checked packages before conditional ones (FR-19), and within each group the package
- * closest to the budget (most expensive within it) first; ties keep price order.
+ * Display order: packages that meet the customer's battery request before those that cannot (FR-25), then fully
+ * checked before conditional (FR-19), and within each group the package closest to the budget first.
  */
 export function sortByClosestToBudget(candidates: AssistantCandidate[], budget: number) {
+  const unmet = (candidate: AssistantCandidate) => (candidate.batteryPlan?.note ? 1 : 0);
   const conditional = (candidate: AssistantCandidate) => (candidate.compatibility === "CONDITIONAL" ? 1 : 0);
-  return [...candidates].sort((a, b) => conditional(a) - conditional(b) || Math.abs(budget - a.total) - Math.abs(budget - b.total));
+  return [...candidates].sort((a, b) => unmet(a) - unmet(b) || conditional(a) - conditional(b) || Math.abs(budget - a.total) - Math.abs(budget - b.total));
 }
 
 /** The budget is an absolute upper limit: `within` never holds a package above it. */

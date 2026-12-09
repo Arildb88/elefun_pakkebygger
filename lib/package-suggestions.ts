@@ -1,5 +1,6 @@
 import { ASSISTANT_CATEGORIES, type AssistantVehicleType } from "@/lib/assistant-categories";
 import { sortByClosestToBudget } from "@/lib/package-candidates";
+import { MAX_BATTERIES, MAX_MINUTES, parseBatteryRequest, requestNumber, type BatteryRequest } from "@/lib/battery-plan";
 import type { AssistantCandidate, AssistantDraft, ConsultantCustomer } from "@/lib/local-assistant-types";
 
 export const TITLE_MAX = 120;
@@ -12,7 +13,7 @@ const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 
 /** The customer's form as the server accepts it. Shared by /api/pakkekonsulent and /api/pakkeforslag. */
-export type ParsedCustomer = ConsultantCustomer & { vehicleType: AssistantVehicleType };
+export type ParsedCustomer = ConsultantCustomer & { vehicleType: AssistantVehicleType; batteries: number | null; targetMinutes: number | null };
 
 export function parseCustomer(input: unknown): ParsedCustomer | null {
   const body = record(input);
@@ -21,6 +22,9 @@ export function parseCustomer(input: unknown): ParsedCustomer | null {
   if (typeof body.vehicleType !== "string" || !Object.prototype.hasOwnProperty.call(ASSISTANT_CATEGORIES, body.vehicleType)) return null;
   if (!Number.isFinite(budget) || budget <= 0) return null;
   const vehicleType = body.vehicleType as AssistantVehicleType;
+  const needs = text(body.needs, 1000);
+  // The form fields win; otherwise a count or time written in the description is used (FR-23).
+  const fromText = parseBatteryRequest(needs);
   return {
     vehicleType,
     categoryLabel: ASSISTANT_CATEGORIES[vehicleType],
@@ -28,9 +32,14 @@ export function parseCustomer(input: unknown): ParsedCustomer | null {
     budget,
     experience: text(body.experience, 40),
     ageGroup: text(body.ageGroup, 40),
-    needs: text(body.needs, 1000),
+    needs,
+    batteries: requestNumber(body.batteries, MAX_BATTERIES) ?? fromText.batteries,
+    targetMinutes: requestNumber(body.targetMinutes, MAX_MINUTES) ?? fromText.minutes,
   };
 }
+
+/** The battery request for candidate building. */
+export const batteryRequestOf = (customer: ParsedCustomer): BatteryRequest => ({ batteries: customer.batteries, minutes: customer.targetMinutes });
 
 export type SuggestionInput = {
   source: AssistantDraft["source"];

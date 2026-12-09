@@ -147,7 +147,8 @@ async function loadCpu(model: BrowserModel, onProgress: ProgressFn): Promise<Loc
   const wllama = new Wllama({ default: wasmUrl }, { logger: LoggerWithoutDebug, suppressNativeLog: true });
   const mb = (bytes: number) => Math.round(bytes / 1e6);
   await wllama.loadModelFromUrl(ggufUrl(model), {
-    n_ctx: 2048,
+    // Same window as the WebGPU models: the prompt alone can be ~2 000 tokens (lib/package-prompt.ts).
+    n_ctx: 4096,
     n_gpu_layers: 0,
     progressCallback: ({ loaded, total }) =>
       onProgress(total ? loaded / total : 0, total ? `Laster ned ${mb(loaded)} av ${mb(total)} MB` : "Laster ned …"),

@@ -190,3 +190,32 @@ Ikke lagt til: Mobula7 Analog 1S (batterikontakt ikke oppgitt), Mobula7 O4 68567
 | Sortering | Testet med blandet liste (biler kontrollert + FPV betinget), siden alle FPV-pakker nå har forbehold (AC-19) |
 
 - Testen «Air75 II har ingen åpne punkter» er erstattet med testen for ladebrett-forbeholdet.
+
+## T-14 Antall batterier og flytid i pakkeforslaget
+
+| Kontroll | Resultat |
+|---|---|
+| `tsc --noEmit`, `eslint` på endrede filer, build (exit 0) | OK |
+| `node --test` (4 filer) | 67 bestått, 1 feilet (gammel Helikopter-test) |
+| Tolkning av tekst | «4 batterier», «3 ekstra batterier og 30 min flytid», «1 time», «halvtime»; «3S 2200mAh» gir ingenting (test) |
+| Air75 II, 30 min (AC-23) | Nok 4-pakninger, prisen inkluderer dem (test) |
+| To batterier samtidig, «3 batterier» (AC-24) | 4 batterier (test) |
+| Fly uten data, 60 min (AC-25) | Ett sett, merknad «kan ikke anslås» (test og API) |
+| Budsjett (AC-26) | Ingen pakke over budsjettet med alle batteriene (test) |
+
+Ende-til-ende mot produksjonsbuild (`wrangler dev --local`):
+
+| Forespørsel | Resultat |
+|---|---|
+| Whoop, «vil fly 30 min» i tekst | `targetMinutes` 30; Air65 II med 1 × 5-pakning, ca. 31 min, 4 425 kr |
+| Whoop, feltet 8 batterier | Air65 II med 2 × 5-pakning (10 batterier) |
+| Fly, «1 time» | Ett batteri per pakke, merknad om at flytid ikke kan anslås |
+| Bil, «4 batterier» | 4 batterier, ca. 29 min kjøretid for WLToys 1/14 |
+| Whoop, 12 batterier, 4 500 kr | Bare kit med medfølgende batteri, med merknad. Etter funnet sorteres pakker som oppfyller ønsket først. |
+
+Funn underveis:
+- Pakker med medfølgende batteri (kan ikke få flere) kom øverst fordi de er rimeligst. Nå sorteres de etter pakkene som oppfyller ønsket.
+- CPU-modellen hadde kontekstvindu 2 048 tokens, mindre enn en full FPV-prompt (~2 000 tokens) pluss svar. Økt til 4 096, som WebGPU-modellene.
+- Prompten ble for lang med alle FPV-modellene. Nå maks 7 alternativer, modellen selv står ikke i delelisten, og kortere beskrivelser. Lengste prompt med batteriønske og 1 000 tegn beskrivelse er under 7 000 tegn (test).
+
+Manuelt gjenstår: se batterilinjen på pakkekortet og at AI-teksten gjengir tallene.

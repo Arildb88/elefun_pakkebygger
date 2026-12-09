@@ -1,7 +1,7 @@
 import { loadCatalog } from "@/lib/catalog";
 import { makeCategoryCandidates, splitByBudget } from "@/lib/package-candidates";
 import { buildConsultantPrompt, promptOptions } from "@/lib/package-prompt";
-import { parseCustomer } from "@/lib/package-suggestions";
+import { batteryRequestOf, parseCustomer } from "@/lib/package-suggestions";
 import type { ConsultantResponse } from "@/lib/local-assistant-types";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const { vehicleType, budget } = customer;
 
   const products = await loadCatalog();
-  const candidates = makeCategoryCandidates(products, vehicleType, customer.subcategory);
+  const candidates = makeCategoryCandidates(products, vehicleType, customer.subcategory, batteryRequestOf(customer));
   const { within, cheapest } = splitByBudget(candidates, budget);
   if (!cheapest) {
     return reply({ status: "error", error: "Fant ingen pakker med gjennomgått kompatibilitet i denne kategorien og underkategorien." }, 422);

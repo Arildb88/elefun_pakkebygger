@@ -11,6 +11,10 @@ Spesifikasjon: [specs/004-nettlesermodell-og-budsjett/spec.md](specs/004-nettles
 - Tilgang til adminsiden styres av HTTPS-innloggingen i proxyen. Appen har ingen egen innlogging.
 - Godkjenning endrer ikke katalogen og legger ikke pakken inn i pakkegeneratoren.
 
+## Antall batterier og flytid
+
+Kunden kan oppgi antall batterier eller ønsket flytid totalt (kjøretid for biler), i egne felt eller i beskrivelsen («4 batterier», «30 min flytid», «1 time»). Serveren regner ut hvor mange batterier hver pakke trenger, og budsjettet gjelder hele pakken med batteriene. Tiden per batteri kommer fra `lib/flight-time.ts` og er et anslag. Mangler modellen data, får pakken ett batterisett og en merknad, og ingen tid gjettes. Flerpakninger («4pk») telles som flere batterier.
+
 ## Budsjett er en absolutt grense
 
 Pakkekonsulenten foreslår aldri en pakke som koster mer enn budsjettet. Finnes ingen kompatibel pakke innenfor budsjettet, får kunden et varsel med laveste pris for valgt kategori og underkategori, og kan
@@ -64,5 +68,5 @@ corepack pnpm dev
 - Godkjent/avvist-statusen er kun lokal og betyr ikke at Elefun har kvalitetssikret produktpakken.
 - Produktbeskrivelser og priser er prosjektets lokale katalogdata og kan være utdaterte.
 - Modellen kan skrive feil i begrunnelsen, særlig den minste. Kontroller alle påstander og delene før godkjenning.
-- Prompten viser modellen maks 8 alternativer (én pakke per modell) for å passe i modellens kontekstvindu. Alle pakker innenfor budsjettet kan likevel velges på adminsiden.
+- Prompten viser modellen maks 7 alternativer (én pakke per modell) for å passe i modellens kontekstvindu (4 096 tokens, også for CPU-modellen). Alle pakker innenfor budsjettet kan likevel velges på adminsiden.
 - Ikke legg inn ekte kunders personopplysninger. Teksten sendes til prototypens server for å bygge prompten, men ikke til Hugging Face.

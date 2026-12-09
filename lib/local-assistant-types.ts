@@ -1,3 +1,5 @@
+import type { BatteryPlan } from "@/lib/battery-plan";
+
 export type AssistantLine = {
   productId: string;
   name: string;
@@ -15,6 +17,8 @@ export type AssistantCandidate = {
   compatibility: "CONFIRMED" | "RULE_DERIVED" | "CONDITIONAL";
   /** What the customer must check for a CONDITIONAL package (FR-19). Missing on packages saved before T-10. */
   cautions?: string[];
+  /** Batteries for the customer's requested count or time (FR-24). Missing when nothing was asked for. */
+  batteryPlan?: BatteryPlan | null;
   evidence: string[];
 };
 
@@ -36,6 +40,9 @@ export type AssistantDraft = {
     experience: string;
     ageGroup: string;
     needs: string;
+    /** Requested battery count and total time in minutes (FR-23). Missing on drafts saved before T-14. */
+    batteries?: number | null;
+    targetMinutes?: number | null;
   };
   selectedCandidateId: string;
   alternatives: AssistantCandidate[];
