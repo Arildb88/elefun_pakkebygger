@@ -30,3 +30,20 @@ Kjent midlertidig brudd: `/assistent` forventer fortsatt `{ draft }` fra ruten. 
 
 ### KI-logg
 - Claude oppdaget at modellbibliotekene heter `cs1k` og kontrollerte faktisk kontekstvindu (4 096) før prompten ble kortet ned.
+
+## T-03 Kundeflate i `/assistent` (2026-12-09)
+
+| Kontroll | Resultat |
+| --- | --- |
+| `tsc --noEmit`, `eslint` på endrede filer | Ingen feil |
+| `node scripts/run-framework.mjs build` | Bestått. WebLLM ligger i en egen chunk (ca. 6 MB) som bare lastes når modellen sjekkes/brukes; sidekoden er ca. 21 KB. |
+| Dev-server, `POST /api/pakkekonsulent` bil, budsjett 100 | `over-budget`, `minimumTotal` 1 594, rimeligste pakke WLToys Buggy RSR (AC-01) |
+| Dev-server, bil, budsjett 20 000 | `ok`, 12 pakker, dyreste 8 958 ≤ 20 000, prompt 3 836 tegn (AC-04) |
+| `/assistent`, `/assistent/godkjenning`, `/` | HTTP 200 |
+
+Ikke kjørt av Claude (må testes manuelt i nettleser med WebGPU): nedlasting med fremdrift, generering av utkast, gjenbruk fra cache (AC-05, AC-06), og knappene «Vis rimeligste pakke» / «Bruk … kr som budsjett» (AC-02, AC-03).
+
+### KI-logg
+- Kunden må selv trykke «Last ned modell» første gang (FR-04). Er modellen allerede i nettleserens lager, lastes den automatisk.
+- Uten WebGPU/HTTPS vises pakkene innenfor budsjett uten AI-tekst (FR-05).
+- Ugyldig modellsvar prøves én gang til før det vises en feilmelding.
