@@ -41,7 +41,7 @@ docker compose up -d --build
 Første gang trykker du «Last ned modell» på siden (ca. 0,4 GB, lagres i nettleseren). Se [README-local-package-assistant.md](README-local-package-assistant.md) for nettleserkrav. Med Docker åpner du:
 
 - Pakkekonsulenten: [http://localhost:18085/assistent](http://localhost:18085/assistent)
-- Manuell gjennomgang: [http://localhost:18085/assistent/godkjenning](http://localhost:18085/assistent/godkjenning)
+- Admin (intern kvalitetskontroll av AI-forslag, ikke lenket fra kundesidene): [http://localhost:18085/admin/pakkeforslag](http://localhost:18085/admin/pakkeforslag)
 
 For installasjon på en Docker-server og tilgang fra andre PC-er, se [Docker-serverveiledningen](DOCKER_SERVER_SETUP.md). localhost-adressene over fungerer bare på maskinen som kjører nettleseren.
 

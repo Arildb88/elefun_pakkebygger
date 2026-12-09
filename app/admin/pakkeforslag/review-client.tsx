@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Inbox, Trash2, X } from "lucide-react";
-import { AddPackageToCart, PackageCard, money } from "@/components/assistant-package";
+import { Check, Inbox, ShieldCheck, Trash2, X } from "lucide-react";
+import { PackageCard, money } from "@/components/assistant-package";
 import { sortByClosestToBudget } from "@/lib/package-candidates";
 import { ASSISTANT_DRAFTS_KEY, type AssistantDraft } from "@/lib/local-assistant-types";
 
@@ -48,10 +48,14 @@ export default function AssistantReviewClient() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 text-[var(--ink)] md:px-6">
-      <a href="/assistent" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--blue)] hover:text-[var(--blue-deep)] hover:underline"><ArrowLeft size={15} aria-hidden /> Til pakkekonsulenten</a>
+      <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg bg-[var(--ink)] px-4 py-2.5 text-sm text-white">
+        <ShieldCheck size={16} aria-hidden />
+        <strong className="font-semibold">Admin</strong>
+        <span className="text-white/75">Intern side for Elefun-ansatte. Kundene ser ikke denne siden.</span>
+      </div>
       <header className="mb-6">
-        <h1 className="text-3xl md:text-4xl">Forslag til godkjenning</h1>
-        <p className="mt-2 max-w-3xl text-[17px] text-[var(--ink-2)]">Les forslaget, rediger teksten og velg eventuelt en annen pakke innenfor budsjettet før du godkjenner eller avviser.</p>
+        <h1 className="text-3xl md:text-4xl">Pakkeforslag fra pakkekonsulenten</h1>
+        <p className="mt-2 max-w-3xl text-[17px] text-[var(--ink-2)]">Kvalitetskontroll av AI-tekstene kundene har fått. Rediger teksten, velg eventuelt en annen pakke innenfor budsjettet, og godkjenn eller avvis.</p>
       </header>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
@@ -67,8 +71,7 @@ export default function AssistantReviewClient() {
         <div className="rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--well)] p-8 text-center">
           <Inbox size={28} className="mx-auto mb-3 text-[var(--ink-3)]" aria-hidden />
           <h2 className="text-xl">Ingen forslag å vise</h2>
-          <p className="mt-2 text-[var(--ink-2)]">Lag et forslag i pakkekonsulenten. Utkastene lagres bare i denne nettleseren.</p>
-          <a href="/assistent" className="btn-build btn-build-compact mt-4">Lag et forslag</a>
+          <p className="mt-2 text-[var(--ink-2)]">AI-forslag fra pakkekonsulenten dukker opp her. I prototypen lagres de bare i denne nettleseren.</p>
         </div>
       ) : (
         <div className="space-y-6">
@@ -107,7 +110,7 @@ export default function AssistantReviewClient() {
                   )}
                 </div>
 
-                {chosen && <div className="mt-4"><PackageCard candidate={chosen} actions={<AddPackageToCart candidate={chosen} />} /></div>}
+                {chosen && <div className="mt-4"><PackageCard candidate={chosen} /></div>}
 
                 <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-4">
                   <button type="button" onClick={() => update(draft.id, { status: "approved" })} className="btn-build btn-build-compact"><Check size={16} aria-hidden /> Godkjenn</button>

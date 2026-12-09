@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, ChevronDown, Cpu, Download, ExternalLink, Info, LoaderCircle, Send, Sparkles, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, Cpu, Download, Info, LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
 import { AddPackageToCart, PackageCard, PackageList, money } from "@/components/assistant-package";
 import type { CatalogProduct } from "@/lib/catalog-types";
 import { ASSISTANT_CATEGORIES, getVehicleSubcategories } from "@/lib/assistant-categories";
 import { rules } from "@/lib/compatibility";
 import { sortByClosestToBudget } from "@/lib/package-candidates";
-import { ASSISTANT_DRAFTS_KEY, type AssistantCandidate, type AssistantDraft, type ConsultantCustomer, type ConsultantResponse } from "@/lib/local-assistant-types";
+import { ASSISTANT_DRAFTS_KEY, type AssistantDraft, type ConsultantCustomer, type ConsultantResponse } from "@/lib/local-assistant-types";
 import {
   availableModels,
   checkBrowserSupport,
@@ -25,7 +25,6 @@ type OverBudget = Extract<ConsultantResponse, { status: "over-budget" }>;
 type ModelState = "unknown" | "not-downloaded" | "cached" | "loading" | "ready" | "error";
 
 const MAX_ATTEMPTS = 2;
-const NO_MODEL_LABEL = "Uten språkmodell";
 const selectedCandidate = (draft: AssistantDraft) => draft.alternatives.find((candidate) => candidate.id === draft.selectedCandidateId);
 
 // Calm, DESIGN.md-tinted form styles shared by every field on the page.
@@ -126,32 +125,16 @@ export default function AssistantClient({ products }: { products: CatalogProduct
 
   const reportProgress = (value: number, text: string) => setProgress({ value, text });
 
+  /** Shows the suggestion; a copy is kept for internal quality review on the admin page (FR-10). */
   function saveDraft(created: AssistantDraft) {
     try {
       const saved = JSON.parse(localStorage.getItem(ASSISTANT_DRAFTS_KEY) || "[]") as AssistantDraft[];
       localStorage.setItem(ASSISTANT_DRAFTS_KEY, JSON.stringify([created, ...saved]));
     } catch {
-      setError("Utkastet kunne ikke lagres i nettleseren.");
-      return;
+      // Review copy is optional; the customer still gets the suggestion.
     }
     setPending(null);
     setDraft(created);
-  }
-
-  /** A draft for review without language-model text (FR-10); the alternatives are the same within-budget packages. */
-  function sendWithoutModel(result: OkResult, candidate: AssistantCandidate) {
-    setError("");
-    saveDraft({
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      model: NO_MODEL_LABEL,
-      title: candidate.vehicleName.replace(/\s+/g, " ").trim().slice(0, 120),
-      summary: `Utkast laget uten språkmodell. Pakken er valgt blant kompatibilitetskontrollerte pakker innenfor budsjettet på ${money(result.customer.budget)}. Skriv en begrunnelse før godkjenning.`,
-      customer: { ...result.customer, vehicleName: candidate.vehicleName },
-      selectedCandidateId: candidate.id,
-      alternatives: sortByClosestToBudget(result.candidates, result.customer.budget),
-      status: "waiting",
-    });
   }
 
   async function writeDraft(result: OkResult) {
@@ -240,12 +223,9 @@ export default function AssistantClient({ products }: { products: CatalogProduct
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 text-[var(--ink)] md:px-6">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-3xl">
-          <h1 className="text-3xl md:text-4xl">Pakkekonsulent</h1>
-          <p className="mt-2 text-[17px] text-[var(--ink-2)]">Fortell hva du ser etter og hvor mye du vil bruke. Du får komplette pakker som passer sammen, og aldri over budsjettet.</p>
-        </div>
-        <a href="/assistent/godkjenning" className="btn-secondary">Forslag til godkjenning <ExternalLink size={15} aria-hidden /></a>
+      <header className="mb-6 max-w-3xl">
+        <h1 className="text-3xl md:text-4xl">Pakkekonsulent</h1>
+        <p className="mt-2 text-[17px] text-[var(--ink-2)]">Fortell hva du ser etter og hvor mye du vil bruke. Du får komplette pakker som passer sammen, og aldri over budsjettet.</p>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
@@ -303,7 +283,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
 
           <p className="flex gap-2 px-1 text-[13px] text-[var(--ink-3)]">
             <Info size={15} className="mt-0.5 shrink-0" aria-hidden />
-            Studentprototype. Språkmodellen velger og forklarer, men avgjør ikke kompatibilitet eller pris. Forslag godkjennes manuelt og publiseres ikke.
+            Studentprototype. Språkmodellen velger og forklarer, men avgjør ikke kompatibilitet eller pris.
           </p>
         </div>
 
@@ -321,18 +301,14 @@ export default function AssistantClient({ products }: { products: CatalogProduct
               <div>
                 <h2 className="text-2xl">{draft.title}</h2>
                 <p className="mt-2 text-[var(--ink-2)]">{draft.summary}</p>
-                <p className="mt-2 text-[13px] text-[var(--ink-3)]">Skrevet av {draft.model} · budsjett <span className="price font-normal">{money(draft.customer.budget)}</span></p>
+                <p className="mt-2 text-[13px] text-[var(--ink-3)]">Laget av AI på din maskin · budsjett <span className="price font-normal">{money(draft.customer.budget)}</span></p>
               </div>
               {selectedCandidate(draft) && (
                 <PackageCard candidate={selectedCandidate(draft)!} highlight actions={<AddPackageToCart candidate={selectedCandidate(draft)!} />} />
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--well)] p-4 text-sm text-[var(--ink-2)]">
-                <span className="flex items-center gap-2"><Check size={16} className="text-[var(--ok-ink)]" aria-hidden /> Lagret til godkjenning med {draft.alternatives.length} {draft.alternatives.length === 1 ? "pakke" : "pakker"} å velge mellom.</span>
-                <a href="/assistent/godkjenning" className="btn-secondary">Åpne godkjenning <ExternalLink size={15} aria-hidden /></a>
-              </div>
             </div>
           ) : pending ? (
-            <PendingPackages result={pending} support={support} modelUsable={modelUsable} onSendToReview={(candidate) => sendWithoutModel(pending, candidate)} />
+            <PendingPackages result={pending} support={support} modelUsable={modelUsable} />
           ) : (
             <div className="flex h-full min-h-72 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--well)] p-8 text-center">
               <Sparkles size={28} className="mb-3 text-[var(--ink-3)]" aria-hidden />
@@ -433,11 +409,10 @@ function OverBudgetNotice({ result, showCheapest, onToggleCheapest, onUseMinimum
   );
 }
 
-function PendingPackages({ result, support, modelUsable, onSendToReview }: {
+function PendingPackages({ result, support, modelUsable }: {
   result: OkResult;
   support: BrowserSupport | null;
   modelUsable: boolean;
-  onSendToReview: (candidate: AssistantCandidate) => void;
 }) {
   const sorted = useMemo(() => sortByClosestToBudget(result.candidates, result.customer.budget), [result]);
   return (
@@ -453,12 +428,7 @@ function PendingPackages({ result, support, modelUsable, onSendToReview }: {
       </div>
       <PackageList
         candidates={sorted}
-        renderActions={(candidate) => <>
-          <AddPackageToCart candidate={candidate} />
-          <button type="button" onClick={() => onSendToReview(candidate)} className="btn-secondary !py-2 text-sm">
-            <Send size={15} aria-hidden /> Send til godkjenning
-          </button>
-        </>}
+        renderActions={(candidate) => <AddPackageToCart candidate={candidate} />}
       />
     </div>
   );

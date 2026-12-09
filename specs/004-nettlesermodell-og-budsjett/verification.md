@@ -108,3 +108,21 @@ Funn fra test på NAS: budsjettfeltet godtok ikke 5 000 kr (bare 4 901 / 5 001),
 - Både WebLLM og wllama får JSON-skjema der `candidateId` er begrenset til `optionIds`.
 - Ventetidene i UI og dokumentasjon er anslag, ikke målt.
 - Må testes manuelt: AC-12 (nettleser uten WebGPU, f.eks. Chrome med `--disable-gpu` eller Firefox uten WebGPU) og at proxyen sender COOP/COEP videre.
+
+## T-08 Skille kundeside og adminside
+
+Funn: Kunden kunne legge en pakke i handlevognen og deretter godkjenne eller avvise den selv. Godkjenning og handlevogn var ikke koblet, og kundesiden lenket til godkjenningssiden.
+
+| Kontroll | Resultat |
+|---|---|
+| `tsc --noEmit` | OK |
+| `node --test` (catalog, elefun-menu, package-candidates) | 52 bestått, 1 feilet (gammel Helikopter-test, fantes før 004) |
+| Build | OK |
+| Dev-server: `/assistent`, `/admin/pakkeforslag`, `/` | HTTP 200 |
+| Dev-server: `/assistent/godkjenning` | HTTP 404 (flyttet) |
+| COOP/COEP | Bare på `/assistent`, ikke på `/admin/pakkeforslag` eller `/` (AC-13) |
+| HTML for `/assistent` og `/` | Ingen forekomst av «godkjenning» (AC-14) |
+
+- Kundesiden: ingen lenke til godkjenning, ingen «Lagret til godkjenning»-boks, ingen «Send til godkjenning». AI-forslag lagres stille som utkast for intern kontroll (FR-10).
+- Adminsiden `/admin/pakkeforslag`: mørk «Admin – intern side»-stripe, ingen handlevognknapp, `noindex`, ikke lenket fra bunnmenyen (FR-16).
+- Manuelt gjenstår: se at admin-stripen og utkastet vises etter et AI-forslag i nettleseren (AC-10).

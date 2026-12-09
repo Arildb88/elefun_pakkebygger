@@ -27,3 +27,7 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
   - Felles motor-grensesnitt i `lib/browser-llm.ts` (WebGPU via WebLLM, CPU via wllama), JSON-skjema med tillatte ID-er for CPU.
   - COOP/COEP-headere bare for `/assistent` i `next.config.ts`.
   - Modellkortet viser CPU-valg og forventet ventetid; dokumentasjon og CSP oppdateres.
+- [x] T-08 Skille kundeside og adminside (FR-09, FR-10, FR-16)
+  - Fjern godkjenningslenker, «Lagret til godkjenning» og «Send til godkjenning» fra `/assistent`.
+  - Flytt godkjenningssiden til `/admin/pakkeforslag`, merket som intern side, uten handlevognknapp.
+  - Fjern lenken fra bunnmenyen; oppdater dokumentasjonen.
