@@ -1,11 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, CircleAlert, Trash2, X } from "lucide-react";
-import { AddPackageToCart } from "@/components/assistant-package-actions";
-import { ASSISTANT_DRAFTS_KEY, type AssistantCandidate, type AssistantDraft } from "@/lib/local-assistant-types";
+import { ArrowLeft, Check, Inbox, Trash2, X } from "lucide-react";
+import { AddPackageToCart, PackageCard, money } from "@/components/assistant-package";
+import { sortByClosestToBudget } from "@/lib/package-candidates";
+import { ASSISTANT_DRAFTS_KEY, type AssistantDraft } from "@/lib/local-assistant-types";
 
-const money = (value: number) => new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 }).format(value) + " kr";
+const labelClass = "block text-sm font-semibold text-[var(--ink)]";
+const fieldClass = "mt-1.5 block w-full rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2.5 text-base font-normal text-[var(--ink)] focus:border-[var(--blue)] focus:outline-none focus:ring-3 focus:ring-[rgb(17_107_160/.18)]";
+
+const STATUS_STYLE: Record<AssistantDraft["status"], { label: string; className: string }> = {
+  waiting: { label: "Venter på godkjenning", className: "bg-[var(--warn-bg)] text-[var(--warn-ink)]" },
+  approved: { label: "Godkjent lokalt", className: "bg-[var(--ok-bg)] text-[var(--ok-ink)]" },
+  rejected: { label: "Avvist", className: "bg-[var(--well-2)] text-[var(--ink-2)]" },
+};
 
 export default function AssistantReviewClient() {
   const [drafts, setDrafts] = useState<AssistantDraft[] | null>(null);
@@ -34,94 +42,84 @@ export default function AssistantReviewClient() {
     save(drafts.filter((draft) => draft.id !== id));
   }
 
-  if (drafts === null) return <main className="mx-auto max-w-6xl px-4 py-10">Laster forslag …</main>;
+  if (drafts === null) return <main className="mx-auto max-w-4xl px-4 py-10 text-[var(--ink-2)]">Laster forslag …</main>;
   const visibleDrafts = drafts.filter((draft) => filter === "all" || draft.status === "waiting");
+  const waiting = drafts.filter((draft) => draft.status === "waiting").length;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">
-      <a href="/assistent" className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-[#116ba0] hover:underline"><ArrowLeft size={16} /> Til pakkekonsulenten</a>
-      <div className="mb-7 rounded-2xl bg-[#116ba0] p-6 text-white md:p-9">
-        <p className="text-sm font-bold uppercase tracking-wide text-white/75">Manuell kontroll</p>
-        <h1 className="mt-2 text-3xl font-bold md:text-4xl">Forslag til godkjenning</h1>
-        <p className="mt-3 max-w-3xl text-white/90">Les AI-forslagene, rediger tittel og begrunnelse, og velg et annet kompatibilitetskontrollert pakkealternativ før du godkjenner eller avviser.</p>
-      </div>
+    <main className="mx-auto max-w-4xl px-4 py-8 text-[var(--ink)] md:px-6">
+      <a href="/assistent" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--blue)] hover:text-[var(--blue-deep)] hover:underline"><ArrowLeft size={15} aria-hidden /> Til pakkekonsulenten</a>
+      <header className="mb-6">
+        <h1 className="text-3xl md:text-4xl">Forslag til godkjenning</h1>
+        <p className="mt-2 max-w-3xl text-[17px] text-[var(--ink-2)]">Les forslaget, rediger teksten og velg eventuelt en annen pakke innenfor budsjettet før du godkjenner eller avviser.</p>
+      </header>
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">{drafts.filter((draft) => draft.status === "waiting").length} utkast venter på kontroll.</p>
-        <label className="text-sm font-semibold">Visning{" "}
-          <select value={filter} onChange={(e) => setFilter(e.target.value as "waiting" | "all")} className="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+        <p className="text-sm text-[var(--ink-2)]"><span className="price text-[var(--ink)]">{waiting}</span> {waiting === 1 ? "utkast venter" : "utkast venter"} på kontroll.</p>
+        <label className="flex items-center gap-2 text-sm font-semibold">Vis
+          <select value={filter} onChange={(e) => setFilter(e.target.value as "waiting" | "all")} className="rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2 font-normal">
             <option value="waiting">Venter på godkjenning</option><option value="all">Alle forslag</option>
           </select>
         </label>
       </div>
 
       {visibleDrafts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-          <CircleAlert size={30} className="mx-auto mb-3 text-slate-500" />
-          <h2 className="text-xl font-bold text-slate-900">Ingen forslag å vise</h2>
-          <p className="mt-2 text-slate-600">Lag et forslag i pakkekonsulenten. Utkastene lagres lokalt i denne nettleseren.</p>
-          <a href="/assistent" className="mt-4 inline-flex rounded-lg bg-[#116ba0] px-4 py-3 font-bold text-white">Lag et forslag</a>
+        <div className="rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--well)] p-8 text-center">
+          <Inbox size={28} className="mx-auto mb-3 text-[var(--ink-3)]" aria-hidden />
+          <h2 className="text-xl">Ingen forslag å vise</h2>
+          <p className="mt-2 text-[var(--ink-2)]">Lag et forslag i pakkekonsulenten. Utkastene lagres bare i denne nettleseren.</p>
+          <a href="/assistent" className="btn-build btn-build-compact mt-4">Lag et forslag</a>
         </div>
       ) : (
         <div className="space-y-6">
           {visibleDrafts.map((draft) => {
-            const chosen = draft.alternatives.find((candidate) => candidate.id === draft.selectedCandidateId) ?? draft.alternatives[0];
+            const alternatives = sortByClosestToBudget(draft.alternatives, draft.customer.budget);
+            const chosen = alternatives.find((candidate) => candidate.id === draft.selectedCandidateId) ?? alternatives[0];
+            const status = STATUS_STYLE[draft.status];
             return (
-              <article key={draft.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+              <article key={draft.id} className="rounded-xl border border-[var(--line)] bg-white p-5 md:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><p className="text-xs font-bold uppercase tracking-wide text-[#116ba0]">Utkast fra {draft.model} · {new Date(draft.createdAt).toLocaleString("nb-NO")}</p><h2 className="mt-1 text-xl font-bold">{chosen?.vehicleName ?? draft.customer.vehicleName}</h2><p className="text-sm text-slate-600">{draft.customer.categoryLabel}{draft.customer.subcategory ? ` · ${draft.customer.subcategory}` : ""}</p></div>
-                  <span className={draft.status === "waiting" ? "rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950" : draft.status === "approved" ? "rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-950" : "rounded-full bg-slate-200 px-3 py-1 text-xs font-bold text-slate-800"}>
-                    {draft.status === "waiting" ? "Venter på godkjenning" : draft.status === "approved" ? "Godkjent lokalt" : "Avvist"}
-                  </span>
+                  <div>
+                    <h2 className="text-xl">{draft.customer.categoryLabel}{draft.customer.subcategory ? ` · ${draft.customer.subcategory}` : ""}</h2>
+                    <p className="mt-1 text-[13px] text-[var(--ink-3)]">{draft.model} · {new Date(draft.createdAt).toLocaleString("nb-NO")}</p>
+                  </div>
+                  <span className={`status ${status.className}`}>{status.label}</span>
                 </div>
 
-                <div className="mt-5 grid gap-4 md:grid-cols-2">
-                  <label className="block text-sm font-semibold text-slate-800">Tittel
-                    <input value={draft.title} maxLength={120} onChange={(e) => update(draft.id, { title: e.target.value })} className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-2 text-base" />
+                <p className="mt-3 rounded-lg bg-[var(--well)] px-3 py-2 text-sm text-[var(--ink-2)]">
+                  {draft.customer.experience} · {draft.customer.ageGroup} · maks <span className="price text-[var(--ink)]">{money(draft.customer.budget)}</span>
+                  {draft.customer.needs && <><br />«{draft.customer.needs}»</>}
+                </p>
+
+                <div className="mt-4 grid gap-4">
+                  <label className={labelClass}>Tittel
+                    <input value={draft.title} maxLength={120} onChange={(e) => update(draft.id, { title: e.target.value })} className={fieldClass} />
                   </label>
-                  <label className="block text-sm font-semibold text-slate-800">Begrunnelse fra språkmodellen
-                    <textarea value={draft.summary} maxLength={1000} rows={4} onChange={(e) => update(draft.id, { summary: e.target.value })} className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-2 text-base font-normal" />
+                  <label className={labelClass}>Begrunnelse
+                    <textarea value={draft.summary} maxLength={1000} rows={3} onChange={(e) => update(draft.id, { summary: e.target.value })} className={`${fieldClass} resize-y`} />
                   </label>
+                  {alternatives.length > 1 && (
+                    <label className={labelClass}>Pakke <span className="font-normal text-[var(--ink-3)]">(nærmest budsjettet først)</span>
+                      <select value={chosen?.id ?? ""} onChange={(e) => update(draft.id, { selectedCandidateId: e.target.value })} className={fieldClass}>
+                        {alternatives.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.vehicleName.replace(/\s+/g, " ").trim()} · {money(candidate.total)}</option>)}
+                      </select>
+                    </label>
+                  )}
                 </div>
 
-                <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
-                  <p><strong>Kundens rammer:</strong> {draft.customer.experience} · {draft.customer.ageGroup} · maks {money(draft.customer.budget)}</p>
-                  {draft.customer.needs && <p className="mt-1"><strong>Behov:</strong> {draft.customer.needs}</p>}
-                </div>
+                {chosen && <div className="mt-4"><PackageCard candidate={chosen} actions={<AddPackageToCart candidate={chosen} />} /></div>}
 
-                {draft.alternatives.length > 1 && (
-                  <label className="mt-5 block text-sm font-semibold text-slate-800">Pakkealternativ
-                    <select value={chosen?.id ?? ""} onChange={(e) => update(draft.id, { selectedCandidateId: e.target.value })} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base">
-                      {draft.alternatives.map((candidate, index) => <option key={candidate.id} value={candidate.id}>Alternativ {index + 1}: {candidate.vehicleName} · {money(candidate.total)} · {candidate.compatibility === "CONFIRMED" ? "bekreftet" : "gjennomgått"}</option>)}
-                    </select>
-                  </label>
-                )}
-
-                {chosen && <PackageCard candidate={chosen} />}
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {chosen && <AddPackageToCart candidate={chosen} />}
-                  <button type="button" onClick={() => update(draft.id, { status: "approved" })} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 font-bold text-white hover:bg-emerald-800"><Check size={18} /> Godkjenn utkast</button>
-                  <button type="button" onClick={() => update(draft.id, { status: "rejected" })} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-3 font-bold text-slate-800 hover:bg-slate-100"><X size={18} /> Avvis</button>
-                  <button type="button" onClick={() => remove(draft.id)} className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-3 font-semibold text-red-800 hover:bg-red-50"><Trash2 size={18} /> Slett utkast</button>
+                <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-4">
+                  <button type="button" onClick={() => update(draft.id, { status: "approved" })} className="btn-build btn-build-compact"><Check size={16} aria-hidden /> Godkjenn</button>
+                  <button type="button" onClick={() => update(draft.id, { status: "rejected" })} className="btn-secondary !py-2 text-sm"><X size={16} aria-hidden /> Avvis</button>
+                  <button type="button" onClick={() => remove(draft.id)} className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-[var(--ink-3)] hover:bg-[var(--well)] hover:text-[#c42b22]"><Trash2 size={15} aria-hidden /> Slett</button>
                 </div>
-                <p className="mt-3 text-xs text-slate-500">Statusen lagres bare i denne nettleseren. Godkjenningen publiserer ikke pakken i nettbutikken eller pakkegeneratoren.</p>
+                <p className="mt-3 text-xs text-[var(--ink-3)]">Statusen lagres bare i denne nettleseren og publiserer ikke pakken.</p>
               </article>
             );
           })}
         </div>
       )}
     </main>
-  );
-}
-
-function PackageCard({ candidate }: { candidate: AssistantCandidate }) {
-  return (
-    <div className="mt-5 rounded-xl border border-sky-200 bg-sky-50 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-slate-900">Innhold i valgt pakke</h3><span className="text-sm font-bold">{money(candidate.total)}</span></div>
-      <ul className="mt-3 divide-y divide-sky-200">
-        {candidate.lines.map((line) => <li key={line.productId} className="flex justify-between gap-3 py-2 text-sm"><span>{line.name}{line.quantity > 1 ? ` × ${line.quantity}` : ""}</span><span className="shrink-0">{money(line.price * line.quantity)}</span></li>)}
-      </ul>
-      <p className="mt-2 text-xs text-sky-950">Kompatibilitet: {candidate.compatibility === "CONFIRMED" ? "bekreftet av kilde" : "regelbasert, gjennomgått"} · {candidate.evidence.join(" · ")}</p>
-    </div>
   );
 }

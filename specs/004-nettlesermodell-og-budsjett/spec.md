@@ -19,6 +19,8 @@ Utenfor scope: kundens egen Ollama-installasjon, delte utkast mellom maskiner, e
 - FR-09: Hver pakke innenfor budsjettet kan legges i demo-handlevognen fra pakkekonsulenten (utkastet og listen uten AI-tekst) og fra godkjenningssiden. Pakken legges inn uten pakkerabatt.
 - FR-10: Pakker som vises uten AI-tekst kan sendes til godkjenning som utkast uten språkmodell. Utkastet merkes «Uten språkmodell», og alternativene er de samme pakkene innenfor budsjettet.
 - FR-11: Rimeligste pakke over budsjettet (FR-02) kan ikke legges i handlevogn eller sendes til godkjenning direkte; kunden bruker «Bruk … kr som budsjett».
+- FR-12: Pakkelister viser de 3 pakkene som ligger nærmest budsjettet (høyest totalpris innenfor budsjettet) øverst. Knappen «Vis flere pakker» viser 3 til om gangen. Pakkealternativene på godkjenningssiden har samme rekkefølge.
+- FR-13: Pakkekonsulenten og godkjenningssiden følger DESIGN.md: grønt bare på «Legg i handlevogn», gult på hovedhandlingen, rolige nøytraler, varsler i warn-fargene, ingen etiketter over overskrifter, priser i Play med tabelltall.
 
 ## Akseptansekriterier
 - AC-01: Gitt budsjett 100 kr i en kategori der rimeligste pakke koster mer, når kunden ber om forslag, så vises varsel med laveste pris, og språkmodellen kalles ikke.
@@ -31,6 +33,7 @@ Utenfor scope: kundens egen Ollama-installasjon, delte utkast mellom maskiner, e
 - AC-08: Gitt budsjettfeltet, når kunden skriver 5000, så godtar skjemaet verdien.
 - AC-09: Gitt et AI-utkast eller en pakke i listen uten AI-tekst, når kunden trykker «Legg pakken i handlevogn», så ligger pakken med alle deler og samme totalpris i handlevognen.
 - AC-10: Gitt pakker uten AI-tekst, når kunden trykker «Send til godkjenning», så vises utkastet på godkjenningssiden med valgt pakke og status «Venter på godkjenning».
+- AC-11: Gitt budsjett 20 000 kr for bil (12 pakker), så vises 3 pakker, den dyreste innenfor budsjettet øverst. Når kunden trykker «Vis flere pakker», vises 6.
 
 ## Beslutninger gruppa må ta stilling til
 1. Kunden laster ned 0,4–1 GB fra Hugging Face. Ingen kundetekst sendes dit, men nedlastingen avslører IP-adressen for Hugging Face.

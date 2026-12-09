@@ -18,3 +18,7 @@ Branch: `feat/004-nettlesermodell-og-budsjett` (grenen `feature/lokal-pakkekonsu
 - [x] T-05 Retting etter NAS-test (FR-08–FR-11)
   - Budsjettfeltet godtar hele kronebeløp (feil: `min=1 step=100` ga bare 4 901 / 5 001).
   - «Legg pakken i handlevogn» i pakkekonsulenten og på godkjenningssiden; «Send til godkjenning» for pakker uten AI-tekst.
+- [x] T-06 Færre pakker og roligere farger (FR-12, FR-13)
+  - `sortByClosestToBudget` i `lib/package-candidates.ts` med test.
+  - Felles pakkekort i `components/assistant-package.tsx`; 3 pakker + «Vis flere pakker».
+  - Fargene i `/assistent` og `/assistent/godkjenning` etter DESIGN.md.

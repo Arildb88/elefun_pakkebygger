@@ -77,3 +77,18 @@ Funn fra test på NAS: budsjettfeltet godtok ikke 5 000 kr (bare 4 901 / 5 001),
 - «Send til godkjenning» i listen uten AI-tekst lager et utkast merket «Uten språkmodell» (AC-10).
 - Rimeligste pakke over budsjettet har fortsatt bare «Bruk … kr som budsjett» (FR-11).
 - Må testes manuelt i nettleser: AC-08–AC-10.
+
+## T-06 Færre pakker og roligere farger (2026-12-09)
+
+| Kontroll | Resultat |
+| --- | --- |
+| `node --test tests/package-candidates.test.cjs` | 7/7 bestått (ny test for `sortByClosestToBudget`) |
+| `node --test` (alle tre filene) | 52 bestått, 1 feilet (samme Helikopter-test som før 004) |
+| `tsc --noEmit` | Ingen feil |
+| `node scripts/run-framework.mjs build` | Bestått |
+| Dev-server: `/assistent`, `/assistent/godkjenning` | HTTP 200 |
+
+- Pakkelisten viser 3 pakker, nærmest budsjettet først, og «Vis flere pakker (N til)» viser 3 til (FR-12, AC-11).
+- Felles pakkekort (`components/assistant-package.tsx`): navn, pris og status synlig; delene skjult bak «Se innhold».
+- Farger etter DESIGN.md (FR-13): grønn bare på «Legg i handlevogn», gul på «Finn pakker»/«Godkjenn»/«Bruk … som budsjett», sekundærknapper hvite med blå tekst, varsler i warn-fargene, ingen blå toppboks eller etiketter over overskrifter, priser i Play.
+- Må vurderes manuelt i nettleser: utseende og AC-11.

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { Bot, Check, ChevronDown, CircleAlert, Cpu, Download, ExternalLink, LoaderCircle, Send, Sparkles, TriangleAlert } from "lucide-react";
-import { AddPackageToCart } from "@/components/assistant-package-actions";
+import type { FormEvent } from "react";
+import { Check, ChevronDown, Cpu, Download, ExternalLink, Info, LoaderCircle, Send, Sparkles, TriangleAlert } from "lucide-react";
+import { AddPackageToCart, PackageCard, PackageList, money } from "@/components/assistant-package";
 import type { CatalogProduct } from "@/lib/catalog-types";
 import { ASSISTANT_CATEGORIES, getVehicleSubcategories } from "@/lib/assistant-categories";
-import { rules, STATUS_LABELS } from "@/lib/compatibility";
+import { rules } from "@/lib/compatibility";
+import { sortByClosestToBudget } from "@/lib/package-candidates";
 import { ASSISTANT_DRAFTS_KEY, type AssistantCandidate, type AssistantDraft, type ConsultantCustomer, type ConsultantResponse } from "@/lib/local-assistant-types";
 import {
   BROWSER_MODELS,
@@ -23,10 +24,14 @@ type OkResult = Extract<ConsultantResponse, { status: "ok" }>;
 type OverBudget = Extract<ConsultantResponse, { status: "over-budget" }>;
 type ModelState = "unknown" | "not-downloaded" | "cached" | "loading" | "ready" | "error";
 
-const money = (value: number) => `${new Intl.NumberFormat("nb-NO").format(value)} kr`;
 const MAX_ATTEMPTS = 2;
 const NO_MODEL_LABEL = "Uten språkmodell";
 const selectedCandidate = (draft: AssistantDraft) => draft.alternatives.find((candidate) => candidate.id === draft.selectedCandidateId);
+
+// Calm, DESIGN.md-tinted form styles shared by every field on the page.
+const labelClass = "block text-sm font-semibold text-[var(--ink)]";
+const fieldClass = "mt-1.5 block w-full rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2.5 text-base font-normal text-[var(--ink)] focus:border-[var(--blue)] focus:outline-none focus:ring-3 focus:ring-[rgb(17_107_160/.18)]";
+const hintClass = "mt-1 block text-[13px] font-normal text-[var(--ink-3)]";
 
 /** Asks the browser model to pick among the server's packages; anything outside that list is rejected (FR-06). */
 async function draftFromModel(result: OkResult, modelId: BrowserModelId, onProgress: (progress: number, text: string) => void): Promise<AssistantDraft> {
@@ -49,7 +54,7 @@ async function draftFromModel(result: OkResult, modelId: BrowserModelId, onProgr
       summary: answer.summary.slice(0, 1000),
       customer: { ...result.customer, vehicleName: selected.vehicleName },
       selectedCandidateId: selected.id,
-      alternatives: result.candidates,
+      alternatives: sortByClosestToBudget(result.candidates, result.customer.budget),
       status: "waiting",
     };
   }
@@ -140,7 +145,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
       summary: `Utkast laget uten språkmodell. Pakken er valgt blant kompatibilitetskontrollerte pakker innenfor budsjettet på ${money(result.customer.budget)}. Skriv en begrunnelse før godkjenning.`,
       customer: { ...result.customer, vehicleName: candidate.vehicleName },
       selectedCandidateId: candidate.id,
-      alternatives: result.candidates,
+      alternatives: sortByClosestToBudget(result.candidates, result.customer.budget),
       status: "waiting",
     });
   }
@@ -230,74 +235,75 @@ export default function AssistantClient({ products }: { products: CatalogProduct
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 md:px-8">
-      <div className="mb-7 rounded-2xl bg-[#116ba0] p-6 text-white md:p-9">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3"><Bot size={30} /><p className="text-sm font-bold uppercase tracking-wide text-white/75">Elefun · språkmodell på din maskin</p></div>
-          <a href="/assistent/godkjenning" className="rounded-lg bg-white/15 px-3 py-2 text-sm font-bold hover:bg-white/25">Se forslag til godkjenning</a>
+    <main className="mx-auto max-w-6xl px-4 py-8 text-[var(--ink)] md:px-6">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-3xl">
+          <h1 className="text-3xl md:text-4xl">Pakkekonsulent</h1>
+          <p className="mt-2 text-[17px] text-[var(--ink-2)]">Fortell hva du ser etter og hvor mye du vil bruke. Du får komplette pakker som passer sammen, og aldri over budsjettet.</p>
         </div>
-        <h1 className="mt-3 text-3xl font-bold md:text-4xl">Pakkekonsulent</h1>
-        <p className="mt-3 max-w-3xl text-white/90">Velg en produktkategori og et budsjett. Språkmodellen kjører i nettleseren din, velger en passende modell og begrunner pakken blant alternativer som kompatibilitetsreglene har kontrollert.</p>
-      </div>
+        <a href="/assistent/godkjenning" className="btn-secondary">Forslag til godkjenning <ExternalLink size={15} aria-hidden /></a>
+      </header>
 
-      <div className="mb-6 flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-        <CircleAlert className="mt-0.5 shrink-0" size={20} />
-        <p><strong>Testflyt:</strong> Modellen kan velge og forklare, men avgjør ikke kompatibilitet eller pris. Forslaget må leses, eventuelt endres, og godkjennes manuelt. Det publiseres ikke i pakkegeneratoren. Språkmodellen kjører på din egen maskin.</p>
-      </div>
-
-      <ModelCard
-        support={support}
-        modelId={modelId}
-        onModelChange={setModelId}
-        state={modelState}
-        progress={progress}
-        busy={busy}
-        onDownload={downloadModel}
-      />
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
-        <form onSubmit={submit} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
-          <h2 className="text-xl font-bold text-slate-900">Kundens ønsker</h2>
-          <label className="block text-sm font-semibold text-slate-800">Hovedkategori
-            <select value={vehicleType} onChange={(e) => changeCategory(e.target.value)} required className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base">
-              {categories.map((type) => <option key={type} value={type}>{ASSISTANT_CATEGORIES[type]}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm font-semibold text-slate-800">Underkategori
-            <select value={subcategory} onChange={(e) => setSubcategory(e.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base">
-              <option value="">Alle underkategorier</option>
-              {subcategories.map((value) => <option key={value} value={value}>{value}</option>)}
-            </select>
-            <span className="mt-1 block font-normal text-slate-500">Viser underkategorier som finnes i dagens modellutvalg.</span>
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-semibold text-slate-800">Maksbudsjett (kr)
-              <input type="number" min="1" step="1" inputMode="numeric" required value={budget} onChange={(e) => setBudget(e.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-3 text-base" />
-              <span className="mt-1 block font-normal text-slate-500">Absolutt øvre grense. Vi foreslår aldri en pakke som koster mer.</span>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="space-y-4">
+          <form onSubmit={submit} className="space-y-4 rounded-xl border border-[var(--line)] bg-white p-5 md:p-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={labelClass}>Kategori
+                <select value={vehicleType} onChange={(e) => changeCategory(e.target.value)} required className={fieldClass}>
+                  {categories.map((type) => <option key={type} value={type}>{ASSISTANT_CATEGORIES[type]}</option>)}
+                </select>
+              </label>
+              <label className={labelClass}>Underkategori
+                <select value={subcategory} onChange={(e) => setSubcategory(e.target.value)} className={fieldClass}>
+                  <option value="">Alle</option>
+                  {subcategories.map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
+              </label>
+            </div>
+            <label className={labelClass}>Maksbudsjett (kr)
+              <input type="number" min="1" step="1" inputMode="numeric" required value={budget} onChange={(e) => setBudget(e.target.value)} className={`${fieldClass} price`} />
+              <span className={hintClass}>Absolutt grense. Vi foreslår aldri en pakke som koster mer.</span>
             </label>
-            <label className="block text-sm font-semibold text-slate-800">Erfaringsnivå
-              <select value={experience} onChange={(e) => setExperience(e.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base">
-                <option>Nybegynner</option><option>Litt erfaring</option><option>Erfaren</option>
-              </select>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={labelClass}>Erfaring
+                <select value={experience} onChange={(e) => setExperience(e.target.value)} className={fieldClass}>
+                  <option>Nybegynner</option><option>Litt erfaring</option><option>Erfaren</option>
+                </select>
+              </label>
+              <label className={labelClass}>Hvem er den til?
+                <select value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} className={fieldClass}>
+                  <option>Barn / junior</option><option>Ungdom</option><option>Voksen</option>
+                </select>
+              </label>
+            </div>
+            <label className={labelClass}>Beskriv behovet <span className="font-normal text-[var(--ink-3)]">(valgfritt)</span>
+              <textarea value={needs} onChange={(e) => setNeeds(e.target.value)} rows={3} placeholder="For eksempel: gave til en nybegynner, enkel å bruke." className={`${fieldClass} resize-y`} />
             </label>
-          </div>
-          <label className="block text-sm font-semibold text-slate-800">Hvem er produktet til?
-            <select value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base">
-              <option>Barn / junior</option><option>Ungdom</option><option>Voksen</option>
-            </select>
-          </label>
-          <label className="block text-sm font-semibold text-slate-800">Beskriv behovet
-            <textarea value={needs} onChange={(e) => setNeeds(e.target.value)} rows={4} placeholder="For eksempel: gave til en nybegynner, enkel å bruke." className="mt-2 block w-full resize-y rounded-lg border border-slate-300 px-3 py-3 text-base font-normal" />
-          </label>
-          <button type="submit" disabled={busy || !categories.length} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-400 px-5 py-3 font-bold text-slate-950 hover:bg-amber-300 disabled:cursor-wait disabled:opacity-70">
-            {busy ? <LoaderCircle size={18} className="animate-spin" /> : <Sparkles size={18} />}
-            {phase === "searching" ? "Finner pakker innenfor budsjettet …" : phase === "writing" ? "Språkmodellen skriver forslag …" : modelState === "loading" ? "Laster språkmodell …" : "Lag AI-forslag"}
-          </button>
-          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-          {!categories.length && <p className="text-sm text-red-700">Fant ingen kategorier med modeller og gjennomgåtte kompatibilitetsregler.</p>}
-        </form>
+            <button type="submit" disabled={busy || !categories.length} className="btn-build w-full disabled:cursor-wait disabled:opacity-70">
+              {busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : <Sparkles size={18} aria-hidden />}
+              {phase === "searching" ? "Finner pakker …" : phase === "writing" ? "Skriver forslag …" : modelState === "loading" ? "Laster språkmodell …" : "Finn pakker"}
+            </button>
+            {error && <p role="alert" className="note note-warn !mt-0">{error}</p>}
+            {!categories.length && <p className="text-sm text-[var(--warn-ink)]">Fant ingen kategorier med modeller og gjennomgåtte kompatibilitetsregler.</p>}
+          </form>
 
-        <section aria-live="polite" className="min-h-72 rounded-2xl border border-slate-200 bg-slate-50 p-5 md:p-7">
+          <ModelCard
+            support={support}
+            modelId={modelId}
+            onModelChange={setModelId}
+            state={modelState}
+            progress={progress}
+            busy={busy}
+            onDownload={downloadModel}
+          />
+
+          <p className="flex gap-2 px-1 text-[13px] text-[var(--ink-3)]">
+            <Info size={15} className="mt-0.5 shrink-0" aria-hidden />
+            Studentprototype. Språkmodellen velger og forklarer, men avgjør ikke kompatibilitet eller pris. Forslag godkjennes manuelt og publiseres ikke.
+          </p>
+        </div>
+
+        <section aria-live="polite" className="min-h-72">
           {overBudget ? (
             <OverBudgetNotice
               result={overBudget}
@@ -308,24 +314,26 @@ export default function AssistantClient({ products }: { products: CatalogProduct
             />
           ) : draft ? (
             <div className="space-y-4">
-              <p className="text-sm font-bold uppercase tracking-wide text-[#116ba0]">Utkast fra {draft.model}</p>
-              <h2 className="text-2xl font-bold text-slate-950">{draft.title}</h2>
-              <p className="text-slate-700">{draft.summary}</p>
-              <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-                <p><strong>Kategori:</strong> {draft.customer.categoryLabel}{draft.customer.subcategory ? ` · ${draft.customer.subcategory}` : ""}</p>
-                <p><strong>Budsjett:</strong> {money(draft.customer.budget)} · {draft.alternatives.length} {draft.alternatives.length === 1 ? "pakke passer" : "pakker passer"}</p>
+              <div>
+                <h2 className="text-2xl">{draft.title}</h2>
+                <p className="mt-2 text-[var(--ink-2)]">{draft.summary}</p>
+                <p className="mt-2 text-[13px] text-[var(--ink-3)]">Skrevet av {draft.model} · budsjett <span className="price font-normal">{money(draft.customer.budget)}</span></p>
               </div>
-              {selectedCandidate(draft) && <PackageDetails candidate={selectedCandidate(draft)!} actions={<AddPackageToCart candidate={selectedCandidate(draft)!} />} />}
-              <p className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900"><Check size={16} className="shrink-0" /> Utkastet er lagret og venter på godkjenning. Der kan du også velge et annet pakkealternativ.</p>
-              <a href="/assistent/godkjenning" className="inline-flex items-center gap-2 rounded-lg bg-[#116ba0] px-4 py-3 font-bold text-white hover:bg-[#0c5682]">Åpne godkjenning <ExternalLink size={16} /></a>
+              {selectedCandidate(draft) && (
+                <PackageCard candidate={selectedCandidate(draft)!} highlight actions={<AddPackageToCart candidate={selectedCandidate(draft)!} />} />
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--well)] p-4 text-sm text-[var(--ink-2)]">
+                <span className="flex items-center gap-2"><Check size={16} className="text-[var(--ok-ink)]" aria-hidden /> Lagret til godkjenning med {draft.alternatives.length} {draft.alternatives.length === 1 ? "pakke" : "pakker"} å velge mellom.</span>
+                <a href="/assistent/godkjenning" className="btn-secondary">Åpne godkjenning <ExternalLink size={15} aria-hidden /></a>
+              </div>
             </div>
           ) : pending ? (
             <PendingPackages result={pending} support={support} modelUsable={modelUsable} onSendToReview={(candidate) => sendWithoutModel(pending, candidate)} />
           ) : (
-            <div className="flex h-full min-h-56 flex-col items-center justify-center text-center text-slate-600">
-              <Bot size={38} className="mb-3 text-[#116ba0]" />
-              <h2 className="text-xl font-bold text-slate-900">Ingen forslag ennå</h2>
-              <p className="mt-2 max-w-sm">Velg hovedkategori og budsjett. Språkmodellen velger en konkret modell og pakke, som du deretter kan gjennomgå manuelt.</p>
+            <div className="flex h-full min-h-72 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--well)] p-8 text-center">
+              <Sparkles size={28} className="mb-3 text-[var(--ink-3)]" aria-hidden />
+              <h2 className="text-xl">Pakkene dine vises her</h2>
+              <p className="mt-2 max-w-sm text-[var(--ink-2)]">Velg kategori og budsjett, og trykk «Finn pakker». De tre pakkene som passer budsjettet best vises først.</p>
             </div>
           )}
         </section>
@@ -344,41 +352,41 @@ function ModelCard({ support, modelId, onModelChange, state, progress, busy, onD
   onDownload: () => void;
 }) {
   const model = BROWSER_MODELS.find((entry) => entry.id === modelId) ?? BROWSER_MODELS[0];
+  const ready = state === "cached" || state === "ready";
   return (
-    <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-      <div className="flex items-center gap-2"><Cpu size={20} className="text-[#116ba0]" /><h2 className="text-lg font-bold text-slate-900">AI-modell på din maskin</h2></div>
+    <section className="rounded-xl border border-[var(--line)] bg-[var(--well)] p-4 text-sm text-[var(--ink-2)]">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-sans text-[15px] font-semibold tracking-normal text-[var(--ink)]"><Cpu size={17} className="text-[var(--blue)]" aria-hidden /> AI-forklaring på din maskin</h2>
+        {support?.ok && ready && <span className="status bg-[var(--ok-bg)] text-[var(--ok-ink)]"><Check size={14} className="mr-1" aria-hidden />Klar</span>}
+      </div>
       {!support ? (
-        <p className="mt-2 text-sm text-slate-600">Sjekker om nettleseren kan kjøre språkmodellen …</p>
+        <p className="mt-2">Sjekker om nettleseren kan kjøre språkmodellen …</p>
       ) : !support.ok ? (
-        <p role="alert" className="mt-3 flex gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-800"><TriangleAlert size={18} className="mt-0.5 shrink-0" />{support.reason} Du kan fortsatt se hvilke pakker som passer budsjettet.</p>
+        <p className="mt-2 flex gap-2 text-[var(--warn-ink)]"><TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />{support.reason} Du kan fortsatt se og velge pakker.</p>
       ) : (
-        <div className="mt-3 space-y-3 text-sm text-slate-700">
-          <p>Språkmodellen lastes ned fra Hugging Face til nettleseren din og kjører på grafikkortet ditt. Elefuns server kjører ingen modell, og teksten du skriver sendes ikke til Hugging Face. Etter første nedlasting lagres modellen i nettleseren.</p>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="block font-semibold text-slate-800">Modell
-              <select value={modelId} disabled={busy} onChange={(e) => onModelChange(e.target.value as BrowserModelId)} className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-base">
+        <div className="mt-2 space-y-3">
+          <p>Valgfritt. Modellen lastes ned fra Hugging Face og kjører i nettleseren din. Teksten din sendes ikke dit, og modellen lagres til neste gang.</p>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="block font-semibold text-[var(--ink)]">Modell
+              <select value={modelId} disabled={busy} onChange={(e) => onModelChange(e.target.value as BrowserModelId)} className="mt-1 block rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2 text-sm font-normal">
                 {BROWSER_MODELS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label} · {entry.download}</option>)}
               </select>
             </label>
-            {state === "not-downloaded" || state === "error" ? (
-              <button type="button" onClick={onDownload} disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-[#116ba0] px-4 py-2.5 font-bold text-white hover:bg-[#0c5682] disabled:opacity-70">
-                <Download size={16} /> {state === "error" ? "Prøv igjen" : `Last ned modell (${model.download})`}
+            {(state === "not-downloaded" || state === "error") && (
+              <button type="button" onClick={onDownload} disabled={busy} className="btn-secondary disabled:opacity-70">
+                <Download size={15} aria-hidden /> {state === "error" ? "Prøv igjen" : `Last ned (${model.download})`}
               </button>
-            ) : (
-              <p className="pb-2 font-semibold text-slate-800">
-                {state === "unknown" ? "Sjekker nedlasting …" : state === "cached" ? "Lastet ned – klar til bruk" : state === "ready" ? "Klar" : "Laster …"}
-              </p>
             )}
+            {state === "unknown" && <span className="pb-2">Sjekker …</span>}
           </div>
-          <p className="text-slate-500">Krever {model.memory}. Nedlastingen kan ta noen minutter.</p>
-          {state === "loading" && (
+          {state === "loading" ? (
             <div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.value * 100)}>
-                <div className="h-full bg-[#116ba0] transition-all" style={{ width: `${Math.round(progress.value * 100)}%` }} />
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--well-2)]" role="progressbar" aria-label="Nedlasting av språkmodell" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.value * 100)}>
+                <div className="h-full bg-[var(--blue)] transition-all" style={{ width: `${Math.round(progress.value * 100)}%` }} />
               </div>
-              <p className="mt-1 text-xs text-slate-500">{Math.round(progress.value * 100)} % · {progress.text}</p>
+              <p className="mt-1 text-xs text-[var(--ink-3)]"><span className="price font-normal">{Math.round(progress.value * 100)} %</span> · {progress.text}</p>
             </div>
-          )}
+          ) : !ready && <p className="text-xs text-[var(--ink-3)]">Krever {model.memory}.</p>}
         </div>
       )}
     </section>
@@ -394,22 +402,22 @@ function OverBudgetNotice({ result, showCheapest, onToggleCheapest, onUseMinimum
 }) {
   return (
     <div className="space-y-4">
-      <div role="alert" className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
-        <TriangleAlert size={22} className="mt-0.5 shrink-0" />
+      <div role="alert" className="note note-warn !m-0">
+        <TriangleAlert size={20} aria-hidden />
         <div>
-          <h2 className="text-lg font-bold">Ingen pakker innenfor {money(result.customer.budget)}</h2>
-          <p className="mt-1 text-sm">Vi fant ingen kompatibel pakke i {categoryText(result.customer)} som holder seg innenfor budsjettet. Rimeligste kompatible pakke koster <strong>{money(result.minimumTotal)}</strong>.</p>
+          <h2 className="font-sans text-base font-semibold tracking-normal">Ingen pakker innenfor <span className="price">{money(result.customer.budget)}</span></h2>
+          <p className="mt-1">Rimeligste kompatible pakke i {categoryText(result.customer)} koster <strong className="price">{money(result.minimumTotal)}</strong>.</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onToggleCheapest} aria-expanded={showCheapest} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-bold text-slate-900 hover:bg-slate-100">
-          {showCheapest ? "Skjul rimeligste pakke" : "Vis rimeligste pakke"} <ChevronDown size={16} className={showCheapest ? "rotate-180" : ""} />
-        </button>
-        <button type="button" onClick={onUseMinimum} disabled={busy} className="rounded-lg bg-[#116ba0] px-4 py-2.5 font-bold text-white hover:bg-[#0c5682] disabled:opacity-70">
+        <button type="button" onClick={onUseMinimum} disabled={busy} className="btn-build btn-build-compact disabled:opacity-70">
           Bruk {money(result.minimumTotal)} som budsjett
         </button>
+        <button type="button" onClick={onToggleCheapest} aria-expanded={showCheapest} className="btn-secondary">
+          {showCheapest ? "Skjul rimeligste pakke" : "Vis rimeligste pakke"} <ChevronDown size={15} className={showCheapest ? "rotate-180" : ""} aria-hidden />
+        </button>
       </div>
-      {showCheapest && <PackageDetails candidate={result.cheapest} />}
+      {showCheapest && <PackageCard candidate={result.cheapest} defaultOpen />}
     </div>
   );
 }
@@ -420,54 +428,27 @@ function PendingPackages({ result, support, modelUsable, onSendToReview }: {
   modelUsable: boolean;
   onSendToReview: (candidate: AssistantCandidate) => void;
 }) {
+  const sorted = useMemo(() => sortByClosestToBudget(result.candidates, result.customer.budget), [result]);
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold text-slate-900">{result.candidates.length} {result.candidates.length === 1 ? "pakke passer" : "pakker passer"} budsjettet</h2>
-      <p className="text-sm text-slate-700">
-        {support?.ok
-          ? modelUsable ? "Språkmodellen kunne ikke lage et forslag. Prøv igjen, eller velg en pakke under uten AI-tekst." : "Last ned AI-modellen over for å få et begrunnet forslag, eller velg en pakke under uten AI-tekst."
-          : "Nettleseren kan ikke kjøre språkmodellen, men du kan velge blant pakkene som passer budsjettet."}
-      </p>
-      <div className="space-y-2">
-        {result.candidates.map((candidate, index) => (
-          <details key={candidate.id} open={index === 0} className="rounded-xl border border-slate-200 bg-white">
-            <summary className="flex cursor-pointer items-center justify-between gap-3 p-3 text-sm font-semibold"><span>{candidate.vehicleName}</span><span className="shrink-0">{money(candidate.total)}</span></summary>
-            <div className="border-t border-slate-200 p-3">
-              <PackageDetails
-                candidate={candidate}
-                bare
-                actions={<>
-                  <AddPackageToCart candidate={candidate} />
-                  <button type="button" onClick={() => onSendToReview(candidate)} className="inline-flex items-center gap-2 rounded-lg border border-[#116ba0] px-4 py-2.5 font-bold text-[#116ba0] hover:bg-sky-50">
-                    <Send size={16} aria-hidden /> Send til godkjenning
-                  </button>
-                </>}
-              />
-            </div>
-          </details>
-        ))}
+      <div>
+        <h2 className="text-2xl">{result.candidates.length} {result.candidates.length === 1 ? "pakke passer" : "pakker passer"} budsjettet</h2>
+        <p className="mt-1 text-[var(--ink-2)]">
+          Nærmest <span className="price font-normal">{money(result.customer.budget)}</span> først.{" "}
+          {support?.ok
+            ? modelUsable ? "Språkmodellen klarte ikke å lage et forslag, men du kan velge selv." : "Last ned AI-forklaringen for et begrunnet forslag, eller velg selv."
+            : ""}
+        </p>
       </div>
-    </div>
-  );
-}
-
-function PackageDetails({ candidate, bare = false, actions }: { candidate: AssistantCandidate; bare?: boolean; actions?: ReactNode }) {
-  const status = STATUS_LABELS[candidate.compatibility];
-  return (
-    <div className={bare ? "text-sm" : "rounded-xl border border-slate-200 bg-white p-4 text-sm"}>
-      {!bare && <h3 className="font-bold text-slate-900">{candidate.vehicleName}</h3>}
-      <p className="mt-1 text-emerald-800"><strong>{status.label}:</strong> {status.help}</p>
-      <ul className="mt-3 divide-y divide-slate-100">
-        {candidate.lines.map((line) => (
-          <li key={`${line.productId}-${line.kind}`} className="flex justify-between gap-3 py-1.5">
-            <a href={`/produkt/${line.productId}`} className="hover:underline">{line.quantity > 1 ? `${line.quantity} × ` : ""}{line.name}</a>
-            <span className="shrink-0">{money(line.price * line.quantity)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 flex justify-between border-t border-slate-200 pt-2 font-bold"><span>Totalt</span><span>{money(candidate.total)}</span></p>
-      <p className="mt-1 text-xs text-slate-500">Priser er et øyeblikksbilde fra katalogen og kan ha endret seg.</p>
-      {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
+      <PackageList
+        candidates={sorted}
+        renderActions={(candidate) => <>
+          <AddPackageToCart candidate={candidate} />
+          <button type="button" onClick={() => onSendToReview(candidate)} className="btn-secondary !py-2 text-sm">
+            <Send size={15} aria-hidden /> Send til godkjenning
+          </button>
+        </>}
+      />
     </div>
   );
 }

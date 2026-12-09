@@ -5,7 +5,7 @@ const products=require('../data/catalog-snapshot.json');const mappings=require('
 const load=(file,deps)=>{const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;const mod={exports:{}};new Function('require','module','exports',js)(name=>name in deps?deps[name]:require(name),mod,mod.exports);return mod.exports;};
 const compatibility=load('lib/compatibility.ts',{'@/data/model-accessories.json':mappings,'@/data/compatibility-evidence.json':evidenceLinks});
 const categories=load('lib/assistant-categories.ts',{'@/lib/compatibility':compatibility});
-const {makeCategoryCandidates,splitByBudget}=load('lib/package-candidates.ts',{'@/lib/compatibility':compatibility,'@/lib/assistant-categories':categories});
+const {makeCategoryCandidates,splitByBudget,sortByClosestToBudget}=load('lib/package-candidates.ts',{'@/lib/compatibility':compatibility,'@/lib/assistant-categories':categories});
 const {buildConsultantPrompt,promptOptions}=load('lib/package-prompt.ts',{});
 
 const types=Object.keys(categories.ASSISTANT_CATEGORIES).filter(type=>makeCategoryCandidates(products,type,'').length);
@@ -55,4 +55,13 @@ test('prompt offers only within-budget packages, one per model, and fits a small
       // ~3 characters per token for Norwegian JSON keeps this well under the 4 096-token window.
       assert.ok(prompt.length<7000,`${type}: ${prompt.length}`);
       assert.doesNotMatch(prompt,/rimeligste alternativet/);}}
+});
+
+test('display order puts the package closest to the budget first',()=>{
+  const candidates=makeCategoryCandidates(products,'car','');const budget=20000;const {within}=splitByBudget(candidates,budget);
+  const sorted=sortByClosestToBudget(within,budget);
+  assert.equal(sorted.length,within.length);
+  assert.equal(sorted[0].total,Math.max(...within.map(c=>c.total)));
+  for(let i=1;i<sorted.length;i++)assert.ok(sorted[i-1].total>=sorted[i].total);
+  assert.notStrictEqual(sorted,within);assert.equal(within[0].total,Math.min(...within.map(c=>c.total)),'input is not mutated');
 });

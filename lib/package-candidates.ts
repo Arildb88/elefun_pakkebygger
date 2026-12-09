@@ -75,6 +75,11 @@ export function makeCategoryCandidates(products: CatalogProduct[], vehicleType: 
     .map((candidate, index) => ({ ...candidate, id: `pakke-${index + 1}` }));
 }
 
+/** Display order: the package closest to the budget (most expensive within it) first; ties keep price order. */
+export function sortByClosestToBudget(candidates: AssistantCandidate[], budget: number) {
+  return [...candidates].sort((a, b) => Math.abs(budget - a.total) - Math.abs(budget - b.total));
+}
+
 /** The budget is an absolute upper limit: `within` never holds a package above it. */
 export function splitByBudget(candidates: AssistantCandidate[], budget: number) {
   const within = candidates.filter((candidate) => candidate.total <= budget);
