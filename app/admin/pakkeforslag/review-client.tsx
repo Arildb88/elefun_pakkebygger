@@ -18,6 +18,13 @@ const STATUS_STYLE: Record<AssistantDraft["status"], { label: string; className:
 type Filter = "waiting" | "approved" | "cart" | "all";
 type Editable = Partial<Pick<AssistantDraft, "title" | "summary" | "selectedCandidateId" | "status">>;
 
+const FILTER_TITLE: Record<Filter, string> = {
+  all: "Alle pakker",
+  cart: "Pakker lagt i handlevogn",
+  waiting: "AI-forslag som ikke er gjennomgått",
+  approved: "Godkjente AI-forslag",
+};
+
 const inCart = (draft: AssistantDraft) => draft.source === "cart" || !!draft.addedToCartAt;
 const matches: Record<Filter, (draft: AssistantDraft) => boolean> = {
   waiting: (draft) => draft.source === "ai" && draft.status === "waiting",
@@ -116,14 +123,15 @@ export default function AssistantReviewClient() {
       <section aria-label="Oversikt" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map(({ key, label, icon: Icon }) => (
           <button key={key} type="button" onClick={() => setFilter(key)} aria-pressed={filter === key}
-            className={`rounded-xl border bg-white p-4 text-left transition-colors hover:border-[var(--blue)] ${filter === key ? "border-[var(--blue)] ring-2 ring-[rgb(17_107_160/.18)]" : "border-[var(--line)]"}`}>
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-2)]"><Icon size={16} aria-hidden />{label}</span>
-            <span className="price mt-2 block text-3xl text-[var(--ink)]">{drafts === null ? "–" : count(key)}</span>
+            className={`rounded-xl border bg-white p-4 text-left transition-colors hover:border-[var(--blue)] ${filter === key ? "border-[var(--blue)] !bg-[var(--blue)] text-white shadow-md" : "border-[var(--line)]"}`}>
+            <span className={`flex items-center gap-1.5 text-sm font-semibold ${filter === key ? "text-white" : "text-[var(--ink-2)]"}`}><Icon size={16} aria-hidden />{label}</span>
+            <span className={`price mt-2 block text-3xl ${filter === key ? "text-white" : "text-[var(--ink)]"}`}>{drafts === null ? "–" : count(key)}</span>
           </button>
         ))}
       </section>
 
-      <div className="mb-5 flex flex-wrap items-center justify-end gap-3 border-b border-[var(--line)] pb-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+        <h2 className="text-xl" aria-live="polite">Viser: {FILTER_TITLE[filter]} <span className="price text-[var(--ink-3)]">({drafts === null ? "–" : visibleDrafts.length})</span></h2>
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-2 text-sm font-semibold">Vis
             <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2 font-normal">

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, ChevronDown, Cpu, Download, Info, LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, Cpu, Download, FlaskConical, Info, LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
 import { AddPackageToCart, PackageCard, PackageList, money } from "@/components/assistant-package";
 import type { CatalogProduct } from "@/lib/catalog-types";
 import { ASSISTANT_CATEGORIES, getVehicleSubcategories } from "@/lib/assistant-categories";
@@ -16,6 +16,7 @@ import {
   findModel,
   isModelCached,
   loadModel,
+  modelSourceUrl,
   type BrowserModel,
   type BrowserSupport,
 } from "@/lib/browser-llm";
@@ -341,7 +342,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
               <div>
                 <h2 className="text-2xl">{draft.title}</h2>
                 <p className="mt-2 text-[var(--ink-2)]">{draft.summary}</p>
-                <p className="mt-2 text-[13px] text-[var(--ink-3)]">Laget av AI på din maskin · budsjett <span className="price font-normal">{money(draft.customer.budget)}</span></p>
+                <p className="mt-2 text-[13px] text-[var(--ink-3)]">Laget av AI på din maskin (prototype) · budsjett <span className="price font-normal">{money(draft.customer.budget)}</span></p>
               </div>
               {selectedCandidate(draft) && (
                 <PackageCard candidate={selectedCandidate(draft)!} highlight actions={<AddPackageToCart candidate={selectedCandidate(draft)!} onAdded={(candidate) => recordCartPackage(draft.customer, candidate, savedDraftId)} />} />
@@ -386,10 +387,19 @@ function ModelCard({ support, modelId, onModelChange, state, progress, busy, onD
         <p className="mt-2 flex gap-2 text-[var(--warn-ink)]"><TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />{support.reason} Du kan fortsatt se og velge pakker.</p>
       ) : (
         <div className="mt-2 space-y-3">
-          <p>Valgfritt. Modellen lastes ned fra Hugging Face og kjører i nettleseren din. Teksten din sendes ikke dit, og modellen lagres til neste gang.</p>
-          {!support.webgpu && <p>Fant ikke et grafikkort nettleseren kan bruke, så modellen kjører på prosessoren. Det fungerer på vanlige bærbare PC-er, men går tregere.</p>}
+          <div role="note" className="flex gap-2.5 rounded-lg border border-[var(--blue)] bg-[rgb(17_107_160/.08)] p-3 text-[var(--ink)]">
+            <FlaskConical size={18} className="mt-0.5 shrink-0 text-[var(--blue)]" aria-hidden />
+            <div className="space-y-1">
+              <p className="font-semibold">Kun for prototypen, ikke for produksjon</p>
+              <p>Her laster du ned språkmodellen til din egen maskin for å teste. I en ekte nettbutikk ville kundene aldri lastet ned noe: forklaringen ville blitt laget av en modell på Elefuns server.</p>
+              <p>Modell: <a href={modelSourceUrl(model)} target="_blank" rel="noreferrer" className="font-semibold text-[var(--blue)] underline underline-offset-2">{model.gguf ? model.gguf.repo : model.id} på Hugging Face</a>. Teksten din sendes ikke dit, og modellen lagres til neste gang.</p>
+            </div>
+          </div>
+          {model.backend === "cpu"
+            ? <p>Standardmodellen kjører på prosessoren og fungerer på vanlige bærbare PC-er.</p>
+            : <p>Du har valgt en modell som bruker grafikkortet. Standardmodellen på prosessoren fungerer på alle PC-er.</p>}
           <div className="flex flex-wrap items-end gap-2">
-            <label className="block font-semibold text-[var(--ink)]">Modell
+            <label className="block font-semibold text-[var(--ink)]">Modell {models.length > 1 && <span className="font-normal text-[var(--ink-3)]">(grafikkortmodeller er valgfrie)</span>}
               <select value={modelId} disabled={busy} onChange={(e) => onModelChange(e.target.value)} className="mt-1 block rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2 text-sm font-normal">
                 {models.map((entry) => <option key={entry.id} value={entry.id}>{entry.label} · {entry.download}</option>)}
               </select>

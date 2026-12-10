@@ -22,6 +22,15 @@ export type BrowserModel = {
 
 export const BROWSER_MODELS: readonly BrowserModel[] = [
   {
+    id: "qwen2.5-0.5b-instruct-q4_0-cpu",
+    backend: "cpu",
+    label: "Standard: fungerer på alle PC-er (prosessor)",
+    download: "ca. 0,4 GB",
+    requirement: "ca. 1 GB ledig minne",
+    wait: "Uten grafikkort tar forslaget ofte 1–2 minutter.",
+    gguf: { repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", file: "qwen2.5-0.5b-instruct-q4_0.gguf" },
+  },
+  {
     id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
     backend: "webgpu",
     label: "Rask, bruker grafikkortet",
@@ -36,15 +45,6 @@ export const BROWSER_MODELS: readonly BrowserModel[] = [
     download: "ca. 1 GB",
     requirement: "ca. 1,7 GB grafikkminne",
     wait: "Forslaget tar vanligvis under ett minutt.",
-  },
-  {
-    id: "qwen2.5-0.5b-instruct-q4_0-cpu",
-    backend: "cpu",
-    label: "For alle PC-er, bruker prosessoren",
-    download: "ca. 0,4 GB",
-    requirement: "ca. 1 GB ledig minne",
-    wait: "Uten grafikkort tar forslaget ofte 1–2 minutter.",
-    gguf: { repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", file: "qwen2.5-0.5b-instruct-q4_0.gguf" },
   },
 ];
 
@@ -82,8 +82,12 @@ export async function checkBrowserSupport(): Promise<BrowserSupport> {
 export const availableModels = (support: BrowserSupport | null) =>
   support?.ok ? BROWSER_MODELS.filter((model) => model.backend === "cpu" || support.webgpu) : [];
 
-export const defaultModelFor = (support: BrowserSupport | null) =>
-  availableModels(support).find((model) => model.backend === (support?.ok && support.webgpu ? "webgpu" : "cpu")) ?? BROWSER_MODELS[0];
+/** Where each model comes from, for the prototype notice. */
+export const modelSourceUrl = (model: BrowserModel) =>
+  model.gguf ? `https://huggingface.co/${model.gguf.repo}` : `https://huggingface.co/mlc-ai/${model.id}`;
+
+/** The CPU model is the default: most testers run the prototype on a laptop. The graphics-card models are optional. */
+export const defaultModelFor = (_support?: BrowserSupport | null) => BROWSER_MODELS.find((model) => model.backend === "cpu") ?? BROWSER_MODELS[0];
 
 const ggufUrl = (model: BrowserModel) => `https://huggingface.co/${model.gguf!.repo}/resolve/main/${model.gguf!.file}`;
 
@@ -111,7 +115,7 @@ const answerSchema = (allowedIds: string[]) => ({
   properties: {
     candidateId: { type: "string", enum: allowedIds },
     title: { type: "string", maxLength: 120 },
-    summary: { type: "string", maxLength: 700 },
+    summary: { type: "string", maxLength: 400 },
   },
   required: ["candidateId", "title", "summary"],
   additionalProperties: false,
@@ -131,7 +135,7 @@ async function loadWebGpu(model: BrowserModel, onProgress: ProgressFn): Promise<
         messages: [{ role: "user", content: prompt }],
         response_format: { type: "json_object", schema: JSON.stringify(answerSchema(allowedIds)) },
         temperature: 0.2,
-        max_tokens: 400,
+        max_tokens: 250,
       });
       return parseAnswer(reply.choices[0]?.message?.content ?? "");
     },
@@ -161,7 +165,7 @@ async function loadCpu(model: BrowserModel, onProgress: ProgressFn): Promise<Loc
         messages: [{ role: "user", content: prompt }],
         response_format: { type: "json_schema", json_schema: { name: "pakkeforslag", schema: answerSchema(allowedIds), strict: true } },
         temperature: 0.2,
-        max_tokens: 300,
+        max_tokens: 200,
       });
       return parseAnswer(reply.choices[0]?.message?.content ?? "");
     },
