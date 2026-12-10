@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Inbox, RefreshCw, ShieldCheck, ShoppingCart, Trash2, TriangleAlert, X } from "lucide-react";
+import { Check, CircleCheck, Clock, Inbox, Package, RefreshCw, ShieldCheck, ShoppingCart, Trash2, TriangleAlert, X } from "lucide-react";
 import { PackageCard, money } from "@/components/assistant-package";
 import { sortByClosestToBudget } from "@/lib/package-candidates";
 import type { AssistantDraft } from "@/lib/local-assistant-types";
@@ -15,12 +15,13 @@ const STATUS_STYLE: Record<AssistantDraft["status"], { label: string; className:
   rejected: { label: "Avvist", className: "bg-[var(--well-2)] text-[var(--ink-2)]" },
 };
 
-type Filter = "waiting" | "cart" | "all";
+type Filter = "waiting" | "approved" | "cart" | "all";
 type Editable = Partial<Pick<AssistantDraft, "title" | "summary" | "selectedCandidateId" | "status">>;
 
 const inCart = (draft: AssistantDraft) => draft.source === "cart" || !!draft.addedToCartAt;
 const matches: Record<Filter, (draft: AssistantDraft) => boolean> = {
   waiting: (draft) => draft.source === "ai" && draft.status === "waiting",
+  approved: (draft) => draft.source === "ai" && draft.status === "approved",
   cart: inCart,
   all: () => true,
 };
@@ -92,7 +93,13 @@ export default function AssistantReviewClient() {
   }
 
   const visibleDrafts = (drafts ?? []).filter(matches[filter]);
-  const waiting = (drafts ?? []).filter(matches.waiting).length;
+  const count = (key: Filter) => (drafts ?? []).filter(matches[key]).length;
+  const stats: { key: Filter; label: string; icon: typeof Inbox }[] = [
+    { key: "all", label: "Pakker generert", icon: Package },
+    { key: "cart", label: "Lagt i handlevogn", icon: ShoppingCart },
+    { key: "waiting", label: "Ikke gjennomgått", icon: Clock },
+    { key: "approved", label: "Godkjent", icon: CircleCheck },
+  ];
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 text-[var(--ink)] md:px-6">
@@ -106,12 +113,22 @@ export default function AssistantReviewClient() {
         <p className="mt-2 max-w-3xl text-[17px] text-[var(--ink-2)]">AI-forslag kundene har fått og pakker de har lagt i handlevognen, lagret på serveren. Kontroller AI-teksten, velg eventuelt en annen pakke innenfor budsjettet, og godkjenn eller avvis.</p>
       </header>
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
-        <p className="text-sm text-[var(--ink-2)]"><span className="price text-[var(--ink)]">{waiting}</span> AI-forslag venter på kontroll.</p>
+      <section aria-label="Oversikt" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {stats.map(({ key, label, icon: Icon }) => (
+          <button key={key} type="button" onClick={() => setFilter(key)} aria-pressed={filter === key}
+            className={`rounded-xl border bg-white p-4 text-left transition-colors hover:border-[var(--blue)] ${filter === key ? "border-[var(--blue)] ring-2 ring-[rgb(17_107_160/.18)]" : "border-[var(--line)]"}`}>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-[var(--ink-2)]"><Icon size={16} aria-hidden />{label}</span>
+            <span className="price mt-2 block text-3xl text-[var(--ink)]">{drafts === null ? "–" : count(key)}</span>
+          </button>
+        ))}
+      </section>
+
+      <div className="mb-5 flex flex-wrap items-center justify-end gap-3 border-b border-[var(--line)] pb-4">
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-2 text-sm font-semibold">Vis
             <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2 font-normal">
               <option value="waiting">AI-forslag som venter</option>
+              <option value="approved">Godkjente</option>
               <option value="cart">Lagt i handlevogn</option>
               <option value="all">Alle</option>
             </select>

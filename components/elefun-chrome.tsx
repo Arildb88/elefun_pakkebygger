@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight, Flag, Handshake, Headset, Search, ShoppingCart, Truck, UserRound } from "lucide-react";
+import { Suspense } from "react";
 import MegaMenu from "./mega-menu";
+import AdminLink from "./admin-link";
 import { CartCount } from "./cart-controls";
 import { CATEGORIES } from "@/lib/store";
 import { loadCatalog } from "@/lib/catalog";
@@ -35,6 +37,7 @@ export default async function ElefunChrome({children}:{children:React.ReactNode}
           </form>
           <nav className="masthead-actions" aria-label="Konto og handlevogn">
             <a href={ELEFUN} target="_blank" rel="noreferrer"><Headset size={22} aria-hidden/><span>Kundeservice</span></a>
+            <AdminLink/>
             <a href={ELEFUN} target="_blank" rel="noreferrer"><UserRound size={22} aria-hidden/><span>Logg inn</span></a>
             {/* Plain anchor: the builder intercepts #cart clicks to open its cart dialog. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -42,7 +45,7 @@ export default async function ElefunChrome({children}:{children:React.ReactNode}
           </nav>
         </div>
       </header>
-      <MegaMenu categories={menu}/>
+      <Suspense fallback={<nav className="catbar mega" aria-label="Kategorier"/>}><MegaMenu categories={menu}/></Suspense>
 
       <div id="innhold" className="page">{children}</div>
 
