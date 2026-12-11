@@ -23,6 +23,30 @@ Hvis du allerede har klonet prosjektet, hopp over `git clone` og bruk `cd` til p
 
 Ved lokal innlogging i utviklingsmiljøet kan du bruke `seedy@sites.test`.
 
+## Lokal AI-test med pakkeforslag
+
+AI-testen ligger i grenen `feat/004-nettlesermodell-og-budsjett`. Språkmodellen kjører i nettleseren din, på grafikkortet (WebGPU) eller prosessoren, ikke på serveren. Det eldre Ollama-oppsettet ligger i `feature/lokal-pakkekonsulent-test`. Hent grenen én gang:
+
+```sh
+git fetch origin
+git switch --track origin/feat/004-nettlesermodell-og-budsjett
+```
+
+Start webappen med `corepack pnpm dev` og åpne `http://localhost:5173/assistent`, eller med Docker:
+
+```sh
+docker compose up -d --build
+```
+
+Første gang trykker du «Last ned modell» på siden (ca. 0,4 GB, lagres i nettleseren). Se [README-local-package-assistant.md](README-local-package-assistant.md) for nettleserkrav. Med Docker åpner du:
+
+- Pakkekonsulenten: [http://localhost:18085/assistent](http://localhost:18085/assistent)
+- Admin (AI-forslag og handlevognpakker, ikke lenket fra kundesidene): [http://localhost:18085/admin/pakkeforslag](http://localhost:18085/admin/pakkeforslag)
+
+For installasjon på en Docker-server og tilgang fra andre PC-er, se [Docker-serverveiledningen](DOCKER_SERVER_SETUP.md). localhost-adressene over fungerer bare på maskinen som kjører nettleseren.
+
+AI-forslag og handlevognpakker fra pakkekonsulenten lagres på serveren (Docker-volumet `wrangler-state`) og vises på adminsiden. Godkjenning publiserer ikke pakken og legger den ikke inn i pakkegeneratoren. Stopp tjenestene med `docker compose down`.
+
 ## Funksjoner
 
 - Elefun-inspirert grensesnitt med Elefun-logo/banner

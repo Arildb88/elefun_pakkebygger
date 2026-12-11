@@ -43,7 +43,7 @@
       "source": "https://www.elefun.no/vare-70501/fpv-race-drone-emax-tinyhawk-lite-bnf-analog-elrs"
     },
     "61677": {
-      "class": "freestyle",
+      "class": "whoop",
       "weightG": null,
       "videoSystem": "analog",
       "cells": 1,
@@ -69,6 +69,37 @@
       "cells": 6,
       "statedFlightNote": "Maks 18 min med 6S 3300 mAh og 25 min med 6S 8000 mAh oppgitt av Elefun",
       "source": "https://www.elefun.no/vare-67564/fpv-race-drone-iflight-cinelr-o4-hd-6s-bnf-elrs"
+    },
+    "73853": {
+      "class": "whoop",
+      "weightG": 17.8,
+      "weightNote": "Elefun oppgir ikke om vekten er med batteri",
+      "videoSystem": "analog",
+      "connector": "BT2.0",
+      "cells": 1,
+      "statedFlightMinutes": 4.5,
+      "statedFlightNote": "Opptil 4:30 min med LAVA II 1S 320 mAh",
+      "source": "https://www.elefun.no/vare-73853/fpv-race-drone-betafpv-air65-ii-brushless-whoop-racing-1s-elrs"
+    },
+    "67561": {
+      "class": "freestyle",
+      "weightG": 450,
+      "weightNote": "Uten batteri",
+      "videoSystem": "DJI O4",
+      "connector": "XT60",
+      "cells": 6,
+      "statedFlightMinutes": 7,
+      "statedFlightNote": "Cirka 7 min uten last, med 6S 1480 mAh",
+      "source": "https://www.elefun.no/vare-67561/fpv-race-drone-iflight-nazgul-dc5-eco-v11-o4-hd-6s-bnf-elrs"
+    },
+    "75066": {
+      "class": "whoop",
+      "weightG": 46,
+      "weightNote": "Elefun oppgir ikke om vekten er med batteri",
+      "videoSystem": "DJI O4",
+      "connector": "XT30",
+      "cells": 2,
+      "source": "https://www.elefun.no/vare-75066/fpv-race-drone-happymodel-mobula7-o4-micro-2s-whoop-bnf-elrs"
     }
   },
   "batteries": {
@@ -77,7 +108,12 @@
     "63188": { "weightG": 7.2, "source": "https://www.elefun.no/vare-63188/batteri-lipo-1s-300mah-60c-gnb-hv-a30" },
     "66600": { "weightG": 204, "source": "https://www.elefun.no/vare-66600/batteri-lipo-6s-1200mah-120c-speedypizzadrones-v2-xt60" },
     "69200": { "weightG": 247, "source": "https://www.elefun.no/vare-69200/batteri-lipo-6s-1500mah-150c-speedypizzadrones-pro-xt60" },
-    "72405": { "weightG": 358, "source": "https://www.elefun.no/vare-72405/batteri-lipo-6s-2200mah-150c-gens-ace-tattu-r-line-5-xt60" }
+    "72405": { "weightG": 358, "source": "https://www.elefun.no/vare-72405/batteri-lipo-6s-2200mah-150c-gens-ace-tattu-r-line-5-xt60" },
+    "74497": { "weightG": 8.2, "source": "https://www.elefun.no/vare-74497/batteri-lipo-1s-320mah-95c-betafpv-lava-lihv-bt20-5pk" },
+    "52876": { "weightG": 8.4, "source": "https://www.elefun.no/vare-52876/batteri-lipo-1s-300mah-75c-gens-ace-tattuhv-bt20-5-pack" },
+    "67444": { "weightG": 237, "source": "https://www.elefun.no/vare-67444/batteri-lipo-6s-1480mah-150c-gens-ace-tattu-r-line-50" },
+    "63191": { "weightG": 27, "source": "https://www.elefun.no/vare-63191/batteri-lipo-2s-450mah-80c-gnb-hv-xt30" },
+    "63192": { "weightG": 26, "source": "https://www.elefun.no/vare-63192/batteri-lipo-2s-530mah-90c-gnb-hv-xt30" }
   },
   "goggles": {
     "63240": { "systems": ["analog"] },
