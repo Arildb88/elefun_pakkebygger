@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Check, CircleCheck, Clock, Inbox, Package, RefreshCw, ShieldCheck, ShoppingCart, Trash2, TriangleAlert, X } from "lucide-react";
 import { PackageCard, money } from "@/components/assistant-package";
-import { sortByClosestToBudget } from "@/lib/package-candidates";
 import type { AssistantDraft } from "@/lib/local-assistant-types";
 
 const labelClass = "block text-sm font-semibold text-[var(--ink)]";
@@ -158,7 +157,7 @@ export default function AssistantReviewClient() {
       ) : (
         <div className="space-y-6">
           {visibleDrafts.map((draft) => {
-            const alternatives = sortByClosestToBudget(draft.alternatives, draft.customer.budget);
+            const alternatives = draft.alternatives;
             const chosen = alternatives.find((candidate) => candidate.id === draft.selectedCandidateId) ?? alternatives[0];
             const status = STATUS_STYLE[draft.status];
             const ai = draft.source === "ai";

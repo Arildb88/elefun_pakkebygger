@@ -8,7 +8,7 @@ const categories=load('lib/assistant-categories.ts',{'@/lib/compatibility':compa
 const fpvSpecs=require('../data/fpv-specs.json');
 const flight=load('lib/flight-time.ts',{'@/data/fpv-specs.json':fpvSpecs});
 const batteryPlan=load('lib/battery-plan.ts',{});
-const {makeCategoryCandidates,makeModelCandidates,splitByBudget,sortByClosestToBudget}=load('lib/package-candidates.ts',{'@/lib/compatibility':compatibility,'@/lib/assistant-categories':categories,'@/lib/battery-plan':batteryPlan,'@/lib/flight-time':flight});
+const {makeCategoryCandidates,makeModelCandidates,splitByBudget,sortByClosestToBudget,findPackages,rankPackages}=load('lib/package-candidates.ts',{'@/lib/compatibility':compatibility,'@/lib/assistant-categories':categories,'@/lib/battery-plan':batteryPlan,'@/lib/flight-time':flight});
 const {buildConsultantPrompt,promptOptions}=load('lib/package-prompt.ts',{});
 
 const types=Object.keys(categories.ASSISTANT_CATEGORIES).filter(type=>makeCategoryCandidates(products,type,'').length);
@@ -176,4 +176,66 @@ test('the model only chooses among packages that meet the battery request when s
   const {within}=splitByBudget(asked,splitByBudget(asked,0).cheapest.total);
   assert.ok(within.some(c=>c.batteryPlan.note),'a kit that cannot meet it is within the budget');
   for(const o of promptOptions(within,products))assert.ok(!within.find(c=>c.id===o.id).batteryPlan.note,o.id);
+});
+
+// --- 006: model type from the description, three ranked packages ---
+
+test('a type written in the description is recognised, and the menu wins (FR-01 in 006)',()=>{
+  assert.equal(categories.subcategoryFromText('Jeg vil ha en monstertruck','car'),'Monstertruck');
+  assert.equal(categories.subcategoryFromText('en Monster Truck til sønnen','car'),'Monstertruck');
+  assert.equal(categories.subcategoryFromText('en liten crawler','car'),'Crawler');
+  assert.equal(categories.subcategoryFromText('monstertruck','plane'),'');
+  assert.equal(categories.subcategoryFromText('gave til en nybegynner','car'),'');
+});
+
+test('«monstertruck» puts the Mini Kraton first and fills up with other cars (AC-01, AC-02, AC-05 in 006)',()=>{
+  const found=findPackages(products,{vehicleType:'car',subcategory:'Monstertruck',budget:5000});
+  assert.equal(found.status,'ok');
+  assert.equal(found.podium.length,3);
+  assert.equal(found.podium[0].vehicleId,'72438');
+  assert.ok(found.podium.slice(1).every(c=>c.vehicleId!=='72438'));
+  assert.match(found.notice,/bare 1 monstertruck-pakke/);
+  for(const c of found.podium)assert.ok(c.total<=5000);
+  assert.ok(found.podium[1].total<=found.podium[2].total);
+});
+
+test('three different models in rising price when enough models fit (AC-04 in 006)',()=>{
+  const found=findPackages(products,{vehicleType:'car',subcategory:'',budget:20000});
+  assert.equal(found.status,'ok');assert.equal(found.notice,null);
+  assert.equal(new Set(found.podium.map(c=>c.vehicleId)).size,3);
+  for(let i=1;i<3;i++)assert.ok(found.podium[i-1].total<=found.podium[i].total);
+  assert.equal(found.podium[0].total,Math.min(...makeCategoryCandidates(products,'car','').map(c=>c.total)));
+});
+
+test('a battery request is kept on the ranked packages and the budget still holds (AC-07 in 006)',()=>{
+  const found=findPackages(products,{vehicleType:'fpv',subcategory:'Whoop',budget:20000},{batteries:4,minutes:null});
+  assert.equal(found.status,'ok');
+  for(const c of found.podium){assert.ok(c.total<=20000);assert.equal(c.total,c.lines.reduce((s,l)=>s+l.price*l.quantity,0));}
+  assert.ok(found.podium[0].batteryPlan.batteries>=4);
+});
+
+test('over-budget and unknown types still behave (FR-01 in 004, FR-03 in 006)',()=>{
+  assert.equal(findPackages(products,{vehicleType:'car',subcategory:'Monstertruck',budget:100}).status,'over-budget');
+  const unknown=findPackages(products,{vehicleType:'car',subcategory:'Finnes ikke',budget:20000});
+  assert.equal(unknown.status,'ok');assert.match(unknown.notice,/ingen finnes ikke-pakker/);
+});
+
+test('rankPackages puts met requests, then checked packages, then the lowest price first',()=>{
+  const all=makeCategoryCandidates(products,'fpv','');const ranked=rankPackages(all);
+  assert.equal(ranked.length,all.length);
+  const keys=ranked.map(c=>[c.batteryPlan?.note?1:0,c.compatibility==='CONDITIONAL'?1:0,c.total]);
+  for(let i=1;i<keys.length;i++)assert.ok(keys[i-1][0]<keys[i][0]||keys[i-1][0]===keys[i][0]&&(keys[i-1][1]<keys[i][1]||keys[i-1][1]===keys[i][1]&&keys[i-1][2]<=keys[i][2]));
+});
+
+test('«fly langt» gives the long range type, and the level steers the ranking (FR-01, FR-08 in 006)',()=>{
+  assert.equal(categories.subcategoryFromText('Jeg vil fly langt','fpv'),'Long range');
+  assert.equal(categories.subcategoryFromText('Jeg vil fly langt','car'),'');
+  const far=findPackages(products,{vehicleType:'fpv',subcategory:'Long range',budget:20000,experience:'Erfaren'});
+  assert.equal(far.status,'ok');
+  assert.match(products.find(p=>p.id===far.podium[0].vehicleId).name,/CineLR/);
+  assert.equal(findPackages(products,{vehicleType:'fpv',subcategory:'Long range',budget:5000}).status,'over-budget');
+  const beginner=findPackages(products,{vehicleType:'fpv',subcategory:'',budget:20000,experience:'Nybegynner'});
+  for(const c of beginner.podium)assert.ok(products.find(p=>p.id===c.vehicleId).tags.includes('experience:beginner'),c.vehicleName);
+  const expert=findPackages(products,{vehicleType:'car',subcategory:'',budget:20000,experience:'Erfaren'});
+  for(const c of expert.podium)assert.ok(products.find(p=>p.id===c.vehicleId).tags.includes('experience:experienced'),c.vehicleName);
 });

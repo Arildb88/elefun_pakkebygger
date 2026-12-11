@@ -57,3 +57,22 @@ export function getVehicleSubcategories(vehicle: CatalogProduct, products: Catal
 
   return [...subcategories];
 }
+
+/** Types a customer may write in free text. The label must match a subcategory above. */
+const TEXT_SUBCATEGORIES: [AssistantVehicleType, RegExp, string][] = [
+  ["car", /monster\s*-?\s*truck|kraton/i, "Monstertruck"],
+  ["car", /crawler/i, "Crawler"],
+  ["car", /truggy/i, "Truggy"],
+  ["car", /buggy/i, "Buggy"],
+  ["car", /desert\s*-?\s*truck|mojave/i, "Deserttruck"],
+  ["fpv", /whoop/i, "Whoop"],
+  ["fpv", /freestyle/i, "Freestyle"],
+  ["fpv", /long\s*-?\s*range|fly(?:ge)?\s+langt|lang(?:t)?\s+(?:rekkevidde|avstand|tur)|rekkevidde|langdistanse|lange\s+turer/i, "Long range"],
+  ["plane", /warbird|krigsfly|skalafly|skala/i, "Skala-/warbirdfly"],
+  ["boat", /dobbelt\s*-?\s*batteri/i, "Dobbeltbatteri"],
+];
+
+/** The type the customer wrote in «Beskriv behovet», e.g. «monstertruck», or "" when none is recognised. */
+export function subcategoryFromText(text: string, vehicleType: AssistantVehicleType): string {
+  return TEXT_SUBCATEGORIES.find(([type, pattern]) => type === vehicleType && pattern.test(text))?.[2] ?? "";
+}

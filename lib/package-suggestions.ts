@@ -1,5 +1,4 @@
-import { ASSISTANT_CATEGORIES, type AssistantVehicleType } from "@/lib/assistant-categories";
-import { sortByClosestToBudget } from "@/lib/package-candidates";
+import { ASSISTANT_CATEGORIES, subcategoryFromText, type AssistantVehicleType } from "@/lib/assistant-categories";
 import { MAX_BATTERIES, MAX_MINUTES, parseBatteryRequest, requestNumber, type BatteryRequest } from "@/lib/battery-plan";
 import type { AssistantCandidate, AssistantDraft, ConsultantCustomer } from "@/lib/local-assistant-types";
 
@@ -28,7 +27,8 @@ export function parseCustomer(input: unknown): ParsedCustomer | null {
   return {
     vehicleType,
     categoryLabel: ASSISTANT_CATEGORIES[vehicleType],
-    subcategory: text(body.subcategory, 60),
+    // The menu wins; otherwise a type written in the description is used (FR-01 in 006).
+    subcategory: text(body.subcategory, 60) || subcategoryFromText(needs, vehicleType),
     budget,
     experience: text(body.experience, 40),
     ageGroup: text(body.ageGroup, 40),
@@ -75,7 +75,7 @@ export function parseSuggestionInput(input: unknown): SuggestionInput | string {
 }
 
 /**
- * Builds the stored suggestion from packages the server recalculated itself (FR-18).
+ * Builds the stored suggestion from the ranked packages the server recalculated itself (FR-18, FR-07 in 006).
  * Returns null when the package id is not among them, so a browser cannot save its own package or price.
  */
 export function buildSuggestion(input: SuggestionInput, within: AssistantCandidate[], id: string, now: string): AssistantDraft | null {
@@ -90,7 +90,7 @@ export function buildSuggestion(input: SuggestionInput, within: AssistantCandida
     summary: input.summary,
     customer: { ...input.customer, vehicleName: selected.vehicleName },
     selectedCandidateId: selected.id,
-    alternatives: sortByClosestToBudget(within, input.customer.budget),
+    alternatives: within,
     status: "waiting",
     addedToCartAt: input.source === "cart" ? now : null,
   };

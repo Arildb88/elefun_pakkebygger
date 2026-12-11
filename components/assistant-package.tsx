@@ -5,13 +5,19 @@ import type { ReactNode } from "react";
 import { BatteryFull, Check, ChevronDown, ShoppingCart, TriangleAlert } from "lucide-react";
 import { readCart, writeCart } from "@/lib/cart";
 import { cleanName } from "@/lib/store";
-import { STATUS_LABELS } from "@/lib/compatibility";
 import type { AssistantCandidate } from "@/lib/local-assistant-types";
 
 export const money = (value: number) => `${new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 }).format(value)} kr`;
 
-/** How many packages a list shows at first, and how many more each «Vis flere pakker» adds (FR-12). */
-export const PACKAGES_PER_PAGE = 3;
+/** Customer wording for the compatibility status (FR-06 in 006). The status itself still comes from lib/compatibility.ts. */
+const STATUS_TEXT = {
+  CONFIRMED: { label: "Passer sammen", help: "Elefun eller produsenten oppgir at alle delene passer til modellen." },
+  RULE_DERIVED: { label: "Passer sammen (vår vurdering)", help: "Vi har gått gjennom delene og de passer sammen. Elefun oppgir ikke alle koblingene direkte." },
+  CONDITIONAL: { label: "Passer, men sjekk først", help: "Pakken kan brukes, men det er noe du må sjekke selv før du kjøper." },
+} as const;
+
+/** Badge text for first, second and third place (FR-04 in 006). The place is written out, never only a colour. */
+const PLACE_TEXT: Record<number, string> = { 1: "1. plass – best for deg", 2: "2. plass", 3: "3. plass" };
 
 /** Puts a compatibility-checked package in the demo cart at catalog prices, without package discount (FR-09). Green is money (DESIGN.md). */
 export function AddPackageToCart({ candidate, onAdded }: { candidate: AssistantCandidate; onAdded?: (candidate: AssistantCandidate) => void }) {
@@ -43,7 +49,7 @@ export function AddPackageToCart({ candidate, onAdded }: { candidate: AssistantC
 
 /** What the package has against the customer's battery or time request (FR-26). Times are estimates and say so. */
 function BatteryLine({ plan }: { plan: NonNullable<AssistantCandidate["batteryPlan"]> }) {
-  const packs = plan.perUnit > 1 ? ` (${plan.units} × ${plan.perUnit}-pakning)` : "";
+  const packs = plan.perUnit > 1 ? ` (${plan.units} × pakke med ${plan.perUnit})` : "";
   const time = plan.totalMinutes !== null ? ` · ca. ${Math.round(plan.totalMinutes)} min ${plan.timeWord} totalt` : "";
   return (
     <div className="mt-3 text-sm text-[var(--ink-2)]">
@@ -53,25 +59,30 @@ function BatteryLine({ plan }: { plan: NonNullable<AssistantCandidate["batteryPl
           <span><strong className="price font-semibold text-[var(--ink)]">{plan.batteries} batterier</strong>{packs}{time}</span>
         </p>
       )}
-      {plan.totalMinutes !== null && plan.batteries > 0 && <p className="mt-0.5 pl-[22px] text-xs text-[var(--ink-3)]">Anslått{plan.basis === "stated" ? " ut fra Elefuns oppgitte tid" : " ut fra vekt og batteri"}. Faktisk tid varierer med kjørestil, vind og temperatur.</p>}
+      {plan.totalMinutes !== null && plan.batteries > 0 && <p className="mt-0.5 pl-[22px] text-xs text-[var(--ink-3)]">Dette er et anslag{plan.basis === "stated" ? " basert på tiden Elefun oppgir" : " basert på vekt og batteri"}. Tiden du får varierer med hvordan du kjører eller flyr, vind og kulde.</p>}
       {plan.note && <p className="mt-1 text-xs text-[var(--ink-3)]">{plan.note}</p>}
     </div>
   );
 }
 
 /** One package: name, price and status up front; the parts are folded away until asked for. */
-export function PackageCard({ candidate, actions, highlight = false, defaultOpen = false }: {
+export function PackageCard({ candidate, actions, highlight = false, defaultOpen = false, place }: {
   candidate: AssistantCandidate;
+  /** 1, 2 or 3 when the card is part of the ranked list. */
+  place?: number;
   actions?: ReactNode;
   highlight?: boolean;
   defaultOpen?: boolean;
 }) {
-  const status = STATUS_LABELS[candidate.compatibility];
+  const status = STATUS_TEXT[candidate.compatibility];
   const conditional = candidate.compatibility === "CONDITIONAL";
   const cautions = candidate.cautions ?? [];
   const parts = candidate.lines.reduce((sum, line) => sum + line.quantity, 0);
   return (
     <article className={`rounded-xl border bg-white p-4 ${highlight ? "border-[var(--blue)]" : "border-[var(--line)]"}`}>
+      {place && PLACE_TEXT[place] && (
+        <p className={`mb-2 inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${place === 1 ? "bg-[var(--blue)] text-white" : "bg-[var(--well-2)] text-[var(--ink)]"}`}>{PLACE_TEXT[place]}</p>
+      )}
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-base leading-snug text-[var(--ink)]">{cleanName(candidate.vehicleName)}</h3>
         <span className="price shrink-0 text-lg text-[var(--ink)]">{money(candidate.total)}</span>
@@ -109,23 +120,16 @@ export function PackageCard({ candidate, actions, highlight = false, defaultOpen
   );
 }
 
-/** Shows `PACKAGES_PER_PAGE` packages, then «Vis flere pakker» adds the same number again. */
+/** The ranked packages, first place on top. Exactly what the server ranked: no paging, no re-sorting. */
 export function PackageList({ candidates, renderActions }: {
   candidates: AssistantCandidate[];
   renderActions?: (candidate: AssistantCandidate) => ReactNode;
 }) {
-  const [shown, setShown] = useState(PACKAGES_PER_PAGE);
-  const remaining = candidates.length - shown;
   return (
     <div className="space-y-3">
-      {candidates.slice(0, shown).map((candidate, index) => (
-        <PackageCard key={candidate.id} candidate={candidate} highlight={index === 0} actions={renderActions?.(candidate)} />
+      {candidates.map((candidate, index) => (
+        <PackageCard key={candidate.id} candidate={candidate} place={index + 1} highlight={index === 0} actions={renderActions?.(candidate)} />
       ))}
-      {remaining > 0 && (
-        <button type="button" onClick={() => setShown((value) => value + PACKAGES_PER_PAGE)} className="btn-secondary w-full justify-center">
-          Vis flere pakker ({remaining} til) <ChevronDown size={16} aria-hidden />
-        </button>
-      )}
     </div>
   );
 }

@@ -53,9 +53,9 @@ export type AssistantDraft = {
 
 export type ConsultantCustomer = Omit<AssistantDraft["customer"], "vehicleName">;
 
-/** Response from /api/pakkekonsulent. The server never runs a language model. */
+/** Response from /api/pakkekonsulent. `candidates` are the three packages in rank order (1st place first). The server never runs a language model. */
 export type ConsultantResponse =
-  | { status: "ok"; customer: ConsultantCustomer; candidates: AssistantCandidate[]; prompt: string; optionIds: string[] }
+  | { status: "ok"; customer: ConsultantCustomer; candidates: AssistantCandidate[]; notice: string | null; prompt: string; optionIds: string[] }
   | { status: "over-budget"; customer: ConsultantCustomer; minimumTotal: number; cheapest: AssistantCandidate }
   | { status: "error"; error: string };
 

@@ -7,7 +7,6 @@ import { AddPackageToCart, PackageCard, PackageList, money } from "@/components/
 import type { CatalogProduct } from "@/lib/catalog-types";
 import { ASSISTANT_CATEGORIES, getVehicleSubcategories } from "@/lib/assistant-categories";
 import { rules } from "@/lib/compatibility";
-import { sortByClosestToBudget } from "@/lib/package-candidates";
 import { type AssistantCandidate, type AssistantDraft, type ConsultantCustomer, type ConsultantResponse } from "@/lib/local-assistant-types";
 import {
   availableModels,
@@ -26,7 +25,6 @@ type OverBudget = Extract<ConsultantResponse, { status: "over-budget" }>;
 type ModelState = "unknown" | "not-downloaded" | "cached" | "loading" | "ready" | "error";
 
 const MAX_ATTEMPTS = 2;
-const selectedCandidate = (draft: AssistantDraft) => draft.alternatives.find((candidate) => candidate.id === draft.selectedCandidateId);
 
 // Calm, DESIGN.md-tinted form styles shared by every field on the page.
 const labelClass = "block text-sm font-semibold text-[var(--ink)]";
@@ -55,12 +53,12 @@ async function draftFromModel(result: OkResult, model: BrowserModel, onProgress:
       summary: answer.summary.slice(0, 1000),
       customer: { ...result.customer, vehicleName: selected.vehicleName },
       selectedCandidateId: selected.id,
-      alternatives: sortByClosestToBudget(result.candidates, result.customer.budget),
+      alternatives: result.candidates,
       status: "waiting",
       addedToCartAt: null,
     };
   }
-  throw new Error("Språkmodellen ga ikke et gyldig forslag. Prøv på nytt, eller velg den større modellen.");
+  throw new Error("AI-en klarte ikke å skrive en forklaring. Prøv på nytt, eller velg den større modellen. Du kan også velge blant pakkene selv.");
 }
 
 /** Saves a finished package on the server. Failing to save never blocks the customer; returns the stored id. */
@@ -113,6 +111,8 @@ export default function AssistantClient({ products }: { products: CatalogProduct
   const [showCheapest, setShowCheapest] = useState(false);
   // Packages found while the model was not available yet; used when the customer downloads it.
   const [pending, setPending] = useState<OkResult | null>(null);
+  // The three ranked packages and the note about them, kept after an AI text is written (FR-02, FR-03 in 006).
+  const [notice, setNotice] = useState<string | null>(null);
   const loadedModel = useRef<string | null>(null);
   // Server id of the stored AI suggestion, so adding its package to the cart marks the same row.
   const [savedDraftId, setSavedDraftId] = useState<string | null>(null);
@@ -180,7 +180,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
     } catch (reason) {
       setModelState((state) => (state === "loading" ? "error" : state));
       setPending(result);
-      setError(reason instanceof Error ? reason.message : "Språkmodellen kunne ikke lage et forslag.");
+      setError(reason instanceof Error ? reason.message : "AI-en kunne ikke skrive en forklaring.");
     } finally {
       setPhase("");
     }
@@ -193,6 +193,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
     setOverBudget(null);
     setShowCheapest(false);
     setPending(null);
+    setNotice(null);
     let result: ConsultantResponse;
     try {
       const response = await fetch("/api/pakkekonsulent", {
@@ -203,7 +204,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
       result = await response.json() as ConsultantResponse;
     } catch {
       setPhase("");
-      setError("Fikk ikke kontakt med serveren. Prøv igjen.");
+      setError("Vi fikk ikke kontakt med serveren. Prøv igjen om litt.");
       return;
     }
     if (result.status === "error") {
@@ -216,6 +217,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
       setOverBudget(result);
       return;
     }
+    setNotice(result.notice);
     if (!support?.ok || !modelUsable) {
       // The packages are known; the customer decides whether to download the model (FR-04, FR-05).
       setPhase("");
@@ -249,7 +251,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
       setModelState("ready");
     } catch (reason) {
       setModelState("error");
-      setError(reason instanceof Error ? `Modellen kunne ikke lastes: ${reason.message}` : "Modellen kunne ikke lastes.");
+      setError(reason instanceof Error ? `AI-modellen kunne ikke lastes ned: ${reason.message}` : "AI-modellen kunne ikke lastes ned.");
     }
   }
 
@@ -257,59 +259,59 @@ export default function AssistantClient({ products }: { products: CatalogProduct
     <main className="mx-auto max-w-6xl px-4 py-8 text-[var(--ink)] md:px-6">
       <header className="mb-6 max-w-3xl">
         <h1 className="text-3xl md:text-4xl">Pakkekonsulent</h1>
-        <p className="mt-2 text-[17px] text-[var(--ink-2)]">Fortell hva du ser etter og hvor mye du vil bruke. Du får komplette pakker som passer sammen, og aldri over budsjettet.</p>
+        <p className="mt-2 text-[17px] text-[var(--ink-2)]">Fortell hva du vil kjøpe og hvor mye du vil bruke. Du får tre komplette pakker der alt passer sammen, og de koster aldri mer enn budsjettet ditt. Du trenger ikke kunne noe om RC fra før.</p>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="space-y-4">
           <form onSubmit={submit} className="space-y-4 rounded-xl border border-[var(--line)] bg-white p-5 md:p-6">
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className={labelClass}>Kategori
+              <label className={labelClass}>Hva vil du kjøpe?
                 <select value={vehicleType} onChange={(e) => changeCategory(e.target.value)} required className={fieldClass}>
                   {categories.map((type) => <option key={type} value={type}>{ASSISTANT_CATEGORIES[type]}</option>)}
                 </select>
               </label>
-              <label className={labelClass}>Underkategori
+              <label className={labelClass}>Type
                 <select value={subcategory} onChange={(e) => setSubcategory(e.target.value)} className={fieldClass}>
-                  <option value="">Alle</option>
+                  <option value="">Alle typer</option>
                   {subcategories.map((value) => <option key={value} value={value}>{value}</option>)}
                 </select>
               </label>
             </div>
-            <label className={labelClass}>Maksbudsjett (kr)
+            <label className={labelClass}>Hvor mye vil du bruke på det meste? (kr)
               <input type="number" min="1" step="1" inputMode="numeric" required value={budget} onChange={(e) => setBudget(e.target.value)} className={`${fieldClass} price`} />
-              <span className={hintClass}>Absolutt grense. Vi foreslår aldri en pakke som koster mer.</span>
+              <span className={hintClass}>Vi foreslår aldri en pakke som koster mer enn dette.</span>
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className={labelClass}>Erfaring
+              <label className={labelClass}>Erfaring med RC
                 <select value={experience} onChange={(e) => setExperience(e.target.value)} className={fieldClass}>
                   <option>Nybegynner</option><option>Litt erfaring</option><option>Erfaren</option>
                 </select>
               </label>
-              <label className={labelClass}>Hvem er den til?
+              <label className={labelClass}>Hvem skal bruke den?
                 <select value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} className={fieldClass}>
                   <option>Barn / junior</option><option>Ungdom</option><option>Voksen</option>
                 </select>
               </label>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className={labelClass}>Antall batterier <span className="font-normal text-[var(--ink-3)]">(valgfritt)</span>
+              <label className={labelClass}>Hvor mange batterier vil du ha? <span className="font-normal text-[var(--ink-3)]">(valgfritt)</span>
                 <input type="number" min="1" max="20" step="1" inputMode="numeric" value={batteries} onChange={(e) => setBatteries(e.target.value)} placeholder="1" className={`${fieldClass} price`} />
               </label>
-              <label className={labelClass}>Ønsket flytid totalt <span className="font-normal text-[var(--ink-3)]">(min, valgfritt)</span>
+              <label className={labelClass}>Hvor lenge vil du holde på totalt? <span className="font-normal text-[var(--ink-3)]">(minutter, valgfritt)</span>
                 <input type="number" min="1" max="300" step="1" inputMode="numeric" value={targetMinutes} onChange={(e) => setTargetMinutes(e.target.value)} placeholder="For eksempel 30" className={`${fieldClass} price`} />
               </label>
             </div>
-            <p className={`${hintClass} !-mt-2`}>Vi legger til nok batterier i pakken og holder oss innenfor budsjettet. Du kan også skrive det i beskrivelsen, for eksempel «4 batterier» eller «30 min flytid».</p>
-            <label className={labelClass}>Beskriv behovet <span className="font-normal text-[var(--ink-3)]">(valgfritt)</span>
-              <textarea value={needs} onChange={(e) => setNeeds(e.target.value)} rows={3} placeholder="For eksempel: gave til en nybegynner, vil fly 30 min om gangen." className={`${fieldClass} resize-y`} />
+            <p className={`${hintClass} !-mt-2`}>Batteriet gir bare noen få minutter om gangen, så mange ønsker flere. Vi legger til nok batterier og holder oss innenfor budsjettet. Du kan også skrive det i beskrivelsen, for eksempel «4 batterier» eller «30 min».</p>
+            <label className={labelClass}>Fortell hva du ser etter <span className="font-normal text-[var(--ink-3)]">(valgfritt)</span>
+              <textarea value={needs} onChange={(e) => setNeeds(e.target.value)} rows={3} placeholder="For eksempel: monstertruck til meg selv som nybegynner, eller en drone til en gave." className={`${fieldClass} resize-y`} />
             </label>
             <button type="submit" disabled={busy || !categories.length} className="btn-build w-full disabled:cursor-wait disabled:opacity-70">
               {busy ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : <Sparkles size={18} aria-hidden />}
-              {phase === "searching" ? "Finner pakker …" : phase === "writing" ? (findModel(modelId).backend === "cpu" ? "Skriver forslag … (kan ta 1–2 min)" : "Skriver forslag …") : modelState === "loading" ? "Laster språkmodell …" : "Finn pakker"}
+              {phase === "searching" ? "Finner pakker …" : phase === "writing" ? (findModel(modelId).backend === "cpu" ? "Skriver forklaring … (kan ta 1–2 min)" : "Skriver forklaring …") : modelState === "loading" ? "Laster ned AI-modell …" : "Vis de tre beste pakkene"}
             </button>
             {error && <p role="alert" className="note note-warn !mt-0">{error}</p>}
-            {!categories.length && <p className="text-sm text-[var(--warn-ink)]">Fant ingen kategorier med modeller og gjennomgåtte kompatibilitetsregler.</p>}
+            {!categories.length && <p className="text-sm text-[var(--warn-ink)]">Vi fant ingen modeller vi har gått gjennom. Prøv igjen senere.</p>}
           </form>
 
           <ModelCard
@@ -324,7 +326,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
 
           <p className="flex gap-2 px-1 text-[13px] text-[var(--ink-3)]">
             <Info size={15} className="mt-0.5 shrink-0" aria-hidden />
-            Studentprototype. Språkmodellen velger og forklarer, men avgjør ikke kompatibilitet eller pris.
+            Studentprototype. AI-en skriver bare forklaringen. Hva som passer sammen og prisen kommer fra Elefuns katalog.
           </p>
         </div>
 
@@ -342,19 +344,21 @@ export default function AssistantClient({ products }: { products: CatalogProduct
               <div>
                 <h2 className="text-2xl">{draft.title}</h2>
                 <p className="mt-2 text-[var(--ink-2)]">{draft.summary}</p>
-                <p className="mt-2 text-[13px] text-[var(--ink-3)]">Laget av AI på din maskin (prototype) · budsjett <span className="price font-normal">{money(draft.customer.budget)}</span></p>
+                <p className="mt-2 text-[13px] text-[var(--ink-3)]">Forklaringen er skrevet av AI på maskinen din (prototype) · budsjett <span className="price font-normal">{money(draft.customer.budget)}</span></p>
               </div>
-              {selectedCandidate(draft) && (
-                <PackageCard candidate={selectedCandidate(draft)!} highlight actions={<AddPackageToCart candidate={selectedCandidate(draft)!} onAdded={(candidate) => recordCartPackage(draft.customer, candidate, savedDraftId)} />} />
-              )}
+              {notice && <p className="note !m-0">{notice}</p>}
+              <PackageList
+                candidates={draft.alternatives}
+                renderActions={(candidate) => <AddPackageToCart candidate={candidate} onAdded={(added) => recordCartPackage(draft.customer, added, added.id === draft.selectedCandidateId ? savedDraftId : null)} />}
+              />
             </div>
           ) : pending ? (
-            <PendingPackages result={pending} support={support} modelUsable={modelUsable} onAddToCart={(candidate) => recordCartPackage(pending.customer, candidate, null)} />
+            <PendingPackages result={pending} notice={notice} support={support} modelUsable={modelUsable} onAddToCart={(candidate) => recordCartPackage(pending.customer, candidate, null)} />
           ) : (
             <div className="flex h-full min-h-72 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--well)] p-8 text-center">
               <Sparkles size={28} className="mb-3 text-[var(--ink-3)]" aria-hidden />
               <h2 className="text-xl">Pakkene dine vises her</h2>
-              <p className="mt-2 max-w-sm text-[var(--ink-2)]">Velg kategori og budsjett, og trykk «Finn pakker». De tre pakkene som passer budsjettet best vises først.</p>
+              <p className="mt-2 max-w-sm text-[var(--ink-2)]">Velg hva du vil kjøpe og hvor mye du vil bruke, og trykk «Vis de tre beste pakkene». Du får tre pakker. 1. plass er den rimeligste pakken som passer, og de to neste følger i stigende pris.</p>
             </div>
           )}
         </section>
@@ -378,28 +382,28 @@ function ModelCard({ support, modelId, onModelChange, state, progress, busy, onD
   return (
     <section className="rounded-xl border border-[var(--line)] bg-[var(--well)] p-4 text-sm text-[var(--ink-2)]">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-sans text-[15px] font-semibold tracking-normal text-[var(--ink)]"><Cpu size={17} className="text-[var(--blue)]" aria-hidden /> AI-forklaring på din maskin</h2>
+        <h2 className="flex items-center gap-2 font-sans text-[15px] font-semibold tracking-normal text-[var(--ink)]"><Cpu size={17} className="text-[var(--blue)]" aria-hidden /> Hjelp fra AI (valgfritt)</h2>
         {support?.ok && ready && <span className="status bg-[var(--ok-bg)] text-[var(--ok-ink)]"><Check size={14} className="mr-1" aria-hidden />Klar</span>}
       </div>
       {!support ? (
-        <p className="mt-2">Sjekker om nettleseren kan kjøre språkmodellen …</p>
+        <p className="mt-2">Sjekker om nettleseren kan kjøre AI-hjelpen …</p>
       ) : !support.ok ? (
-        <p className="mt-2 flex gap-2 text-[var(--warn-ink)]"><TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />{support.reason} Du kan fortsatt se og velge pakker.</p>
+        <p className="mt-2 flex gap-2 text-[var(--warn-ink)]"><TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />{support.reason} Du får fortsatt se og velge pakker, men uten forklaring fra AI.</p>
       ) : (
         <div className="mt-2 space-y-3">
           <div role="note" className="flex gap-2.5 rounded-lg border border-[var(--blue)] bg-[rgb(17_107_160/.08)] p-3 text-[var(--ink)]">
             <FlaskConical size={18} className="mt-0.5 shrink-0 text-[var(--blue)]" aria-hidden />
             <div className="space-y-1">
               <p className="font-semibold">Kun for prototypen, ikke for produksjon</p>
-              <p>Her laster du ned språkmodellen til din egen maskin for å teste. I en ekte nettbutikk ville kundene aldri lastet ned noe: forklaringen ville blitt laget av en modell på Elefuns server.</p>
-              <p>Modell: <a href={modelSourceUrl(model)} target="_blank" rel="noreferrer" className="font-semibold text-[var(--blue)] underline underline-offset-2">{model.gguf ? model.gguf.repo : model.id} på Hugging Face</a>. Teksten din sendes ikke dit, og modellen lagres til neste gang.</p>
+              <p>Her laster du ned AI-en til din egen maskin for å teste den. I en ekte nettbutikk ville du ikke lastet ned noe: forklaringen ville kommet fra Elefuns egen server.</p>
+              <p>AI-modell: <a href={modelSourceUrl(model)} target="_blank" rel="noreferrer" className="font-semibold text-[var(--blue)] underline underline-offset-2">{model.gguf ? model.gguf.repo : model.id} på Hugging Face</a>. Teksten din sendes ikke dit, og modellen lagres til neste gang.</p>
             </div>
           </div>
           {model.backend === "cpu"
-            ? <p>Standardmodellen kjører på prosessoren og fungerer på vanlige bærbare PC-er.</p>
-            : <p>Du har valgt en modell som bruker grafikkortet. Standardmodellen på prosessoren fungerer på alle PC-er.</p>}
+            ? <p>Standardmodellen bruker vanlig prosessor og fungerer på de fleste bærbare PC-er.</p>
+            : <p>Du har valgt en modell som bruker grafikkortet. Standardmodellen fungerer på alle PC-er.</p>}
           <div className="flex flex-wrap items-end gap-2">
-            <label className="block font-semibold text-[var(--ink)]">Modell {models.length > 1 && <span className="font-normal text-[var(--ink-3)]">(grafikkortmodeller er valgfrie)</span>}
+            <label className="block font-semibold text-[var(--ink)]">Modell {models.length > 1 && <span className="font-normal text-[var(--ink-3)]">(modeller for grafikkort er valgfrie)</span>}
               <select value={modelId} disabled={busy} onChange={(e) => onModelChange(e.target.value)} className="mt-1 block rounded-lg border border-[var(--line-strong)] bg-white px-3 py-2 text-sm font-normal">
                 {models.map((entry) => <option key={entry.id} value={entry.id}>{entry.label} · {entry.download}</option>)}
               </select>
@@ -413,7 +417,7 @@ function ModelCard({ support, modelId, onModelChange, state, progress, busy, onD
           </div>
           {state === "loading" ? (
             <div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--well-2)]" role="progressbar" aria-label="Nedlasting av språkmodell" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.value * 100)}>
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--well-2)]" role="progressbar" aria-label="Nedlasting av AI-modell" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.value * 100)}>
                 <div className="h-full bg-[var(--blue)] transition-all" style={{ width: `${Math.round(progress.value * 100)}%` }} />
               </div>
               <p className="mt-1 text-xs text-[var(--ink-3)]"><span className="price font-normal">{Math.round(progress.value * 100)} %</span> · {progress.text}</p>
@@ -443,7 +447,7 @@ function OverBudgetNotice({ result, showCheapest, onToggleCheapest, onUseMinimum
         <TriangleAlert size={20} aria-hidden />
         <div>
           <h2 className="font-sans text-base font-semibold tracking-normal">Ingen pakker innenfor <span className="price">{money(result.customer.budget)}</span></h2>
-          <p className="mt-1">Rimeligste kompatible pakke i {categoryText(result.customer)}{(result.customer.batteries || result.customer.targetMinutes) && !result.cheapest.batteryPlan?.note ? ", med batteriene du ba om," : ""} koster <strong className="price">{money(result.minimumTotal)}</strong>.</p>
+          <p className="mt-1">Den rimeligste pakken der alt passer sammen i {categoryText(result.customer)}{(result.customer.batteries || result.customer.targetMinutes) && !result.cheapest.batteryPlan?.note ? ", med batteriene du ba om," : ""} koster <strong className="price">{money(result.minimumTotal)}</strong>.</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -459,26 +463,27 @@ function OverBudgetNotice({ result, showCheapest, onToggleCheapest, onUseMinimum
   );
 }
 
-function PendingPackages({ result, support, modelUsable, onAddToCart }: {
+function PendingPackages({ result, notice, support, modelUsable, onAddToCart }: {
   result: OkResult;
+  notice: string | null;
   support: BrowserSupport | null;
   modelUsable: boolean;
   onAddToCart: (candidate: AssistantCandidate) => void;
 }) {
-  const sorted = useMemo(() => sortByClosestToBudget(result.candidates, result.customer.budget), [result]);
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-2xl">{result.candidates.length} {result.candidates.length === 1 ? "pakke passer" : "pakker passer"} budsjettet</h2>
+        <h2 className="text-2xl">{result.candidates.length === 1 ? "Dette er pakken som passer" : `Dine ${result.candidates.length} beste pakker`}</h2>
         <p className="mt-1 text-[var(--ink-2)]">
-          Nærmest <span className="price font-normal">{money(result.customer.budget)}</span> først.{" "}
+          Alle koster høyst <span className="price font-normal">{money(result.customer.budget)}</span>. 1. plass er den rimeligste som passer.{" "}
           {support?.ok
-            ? modelUsable ? "Språkmodellen klarte ikke å lage et forslag, men du kan velge selv." : "Last ned AI-forklaringen for et begrunnet forslag, eller velg selv."
+            ? modelUsable ? "AI-en klarte ikke å skrive en forklaring, men du kan velge selv." : "Last ned AI-hjelpen hvis du vil ha en forklaring på hvorfor 1. plass passer deg, eller velg selv."
             : ""}
         </p>
       </div>
+      {notice && <p className="note !m-0">{notice}</p>}
       <PackageList
-        candidates={sorted}
+        candidates={result.candidates}
         renderActions={(candidate) => <AddPackageToCart candidate={candidate} onAdded={onAddToCart} />}
       />
     </div>
