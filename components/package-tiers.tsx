@@ -20,6 +20,10 @@ export default function PackageTiers({tiers,onAdd,onCustomize}:{tiers:Tier[];onA
             <h3 id={`tier-${tier.id}`}>{tier.name}</h3>
             <p>{tier.purpose}</p>
           </header>
+          <dl className="tier-explain">
+            <dt>Du får</dt><dd>{tier.gets}</dd>
+            <dt>Du gir avkall på</dt><dd>{tier.gives}</dd>
+          </dl>
           <div className="tier-body">
             <a className="tier-media" href={productHref(v)} tabIndex={-1} aria-hidden="true">{v.imageUrl&&<img src={v.imageUrl} alt="" loading="lazy"/>}</a>
             <div>

@@ -287,6 +287,7 @@ export default function AssistantClient({ products }: { products: CatalogProduct
                 <select value={experience} onChange={(e) => setExperience(e.target.value)} className={fieldClass}>
                   <option>Nybegynner</option><option>Litt erfaring</option><option>Erfaren</option>
                 </select>
+                <span className={hintClass}>{experience === "Nybegynner" ? "Vi viser modeller som er enkle å komme i gang med, og de kommer først." : experience === "Erfaren" ? "Vi viser modeller for deg som har kjørt eller fløyet før. Mange er raskere og mer krevende." : "Vi viser både enkle og kraftigere modeller, uten å velge for deg."}</span>
               </label>
               <label className={labelClass}>Hvem skal bruke den?
                 <select value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} className={fieldClass}>

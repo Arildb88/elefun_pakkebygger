@@ -147,10 +147,16 @@ export const fpvDroneSpec=fpvSpec;
 export const discountLine=(amount:number)=>({id:"pakkerabatt",name:"Pakkerabatt 15 %",quantity:1,price:-amount});
 
 export const TIERS=[
-  {id:"budsjett",name:"Budsjett",purpose:"Kom i gang"},
-  {id:"medium",name:"Medium",purpose:"Balansert"},
-  {id:"premium",name:"Premium",purpose:"Mest ytelse"},
+  {id:"budsjett",name:"Budsjett",purpose:"Kom i gang",gets:"Rimeligste modell og batteri som passer.",gives:"Minst tid per lading og enklest utstyr."},
+  {id:"medium",name:"Medium",purpose:"Balansert",gets:"En modell i midten og standardbatteriet til modellen.",gives:"Verken billigst eller mest kraft."},
+  {id:"premium",name:"Premium",purpose:"Mest ytelse",gets:"Den kraftigste modellen og det største batteriet, så du holder på lengst.",gives:"Høyest pris, og mer å lære."},
 ] as const;
+
+/** Plain-language meaning of the two experience levels, shown wherever the customer picks one (FR-05 in 007). */
+export const EXPERIENCE_HELP={
+  beginner:"Nybegynner viser modeller som passer for å komme i gang: enklere å kontrollere og lettere å bruke.",
+  experienced:"Erfaren viser modeller for deg som har kjørt eller fløyet før. Mange er raskere og mer krevende å bruke.",
+} as const;
 
 /** A tier never pays more for an optional radio than this share of the model's price. A student proposal. */
 export const CONTROLLER_PRICE_CAP=0.6;

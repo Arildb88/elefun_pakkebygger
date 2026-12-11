@@ -1,8 +1,8 @@
 import type { CatalogProduct } from "@/lib/catalog-types";
 import { getVehicleSubcategories, type AssistantVehicleType } from "@/lib/assistant-categories";
 import { controllerIdsFor, evaluatePackage, packageLines, rules } from "@/lib/compatibility";
-import type { AssistantCandidate } from "@/lib/local-assistant-types";
-import { planBatteries, type BatteryRequest } from "@/lib/battery-plan";
+import type { AssistantCandidate, BatteryFacts, BatteryOption } from "@/lib/local-assistant-types";
+import { packSize, planBatteries, type BatteryRequest } from "@/lib/battery-plan";
 import { driveTime, flightTime } from "@/lib/flight-time";
 
 const NO_REQUEST: BatteryRequest = { batteries: null, minutes: null };
@@ -54,7 +54,13 @@ export function makeModelCandidates(products: CatalogProduct[], vehicle: Catalog
           // The battery count follows the request; the price and the budget check include every battery (FR-24).
           const lines = packageLines(products, vehicle, battery, charger, { controllerIds, goggles: gogglesProduct })
             .map((line) => battery && batteryPlan && line.product.id === battery.id ? { ...line, quantity: batteryPlan.units } : line);
+          const batteryLine = lines.find((line) => battery && line.product.id === battery.id);
+          const timeWord = vehicle.vehicleType === "fpv" ? "flytid" : "kjøretid";
+          const facts: BatteryFacts | null = battery
+            ? { name: battery.name, cells: battery.cells, capacityMah: battery.capacityMah, count: (batteryLine?.quantity ?? 1) * packSize(battery), minutesEach: timeFor(vehicle, battery)?.minutes ?? null, timeWord }
+            : null;
           candidates.push({
+            batteryFacts: facts,
             id: "",
             vehicleId: vehicle.id,
             vehicleName: vehicle.name,
@@ -75,7 +81,35 @@ export function makeModelCandidates(products: CatalogProduct[], vehicle: Catalog
       }
     }
   }
-  return candidates;
+  return withBatteryOptions(candidates);
+}
+
+/**
+ * Gives each package the other battery choices for the same model, with price and time differences (FR-02 in 007).
+ * The cheapest package per battery is compared, so the customer sees what a different battery changes.
+ */
+function withBatteryOptions(candidates: AssistantCandidate[]): AssistantCandidate[] {
+  const cheapestPerBattery = new Map<string, AssistantCandidate>();
+  for (const candidate of candidates) {
+    const key = candidate.batteryFacts?.name;
+    if (!key) continue;
+    const best = cheapestPerBattery.get(key);
+    if (!best || candidate.total < best.total) cheapestPerBattery.set(key, candidate);
+  }
+  return candidates.map((candidate) => {
+    const own = candidate.batteryFacts;
+    if (!own) return candidate;
+    const batteryOptions: BatteryOption[] = [...cheapestPerBattery.values()]
+      .filter((other) => other.batteryFacts && other.batteryFacts.name !== own.name)
+      .map((other) => ({
+        ...other.batteryFacts!,
+        total: other.total,
+        priceDelta: other.total - candidate.total,
+        minutesDelta: own.minutesEach !== null && other.batteryFacts!.minutesEach !== null ? other.batteryFacts!.minutesEach - own.minutesEach : null,
+      }))
+      .sort((a, b) => a.total - b.total);
+    return batteryOptions.length ? { ...candidate, batteryOptions } : candidate;
+  });
 }
 
 /** All reviewed packages in a category (and optional subcategory), cheapest first, with stable ids. */

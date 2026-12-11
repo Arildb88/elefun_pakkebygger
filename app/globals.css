@@ -733,3 +733,9 @@ a.rating-badge:hover{color:var(--blue-deep);text-decoration:underline;text-under
 .tier-drive{margin:10px 0 0;font-size:14px;color:var(--ink-2)}
 .tier-drive strong{color:var(--ink)}
 @media (max-width:640px){.ft-row{grid-template-columns:minmax(0,1fr) auto}.ft-row .ft-name{grid-column:1/-1}.ft-row .ft-track{grid-column:1}}
+
+/* 007: what a tier gets and gives up, and what an experience level means */
+.tier-explain{margin:0 0 14px;font-size:14px;color:var(--ink-2)}
+.tier-explain dt{font-weight:600;color:var(--ink);margin-top:6px}
+.tier-explain dd{margin:0}
+.experience-help{margin:8px 0 0;font-size:14px;color:var(--ink-2);max-width:42rem}

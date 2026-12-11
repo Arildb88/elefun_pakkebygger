@@ -8,6 +8,27 @@ export type AssistantLine = {
   quantity: number;
 };
 
+/** The battery in a package, from catalog data only. Times are estimates from lib/flight-time.ts (FR-02 in 007). */
+export type BatteryFacts = {
+  name: string;
+  cells: number | null;
+  capacityMah: number | null;
+  /** How many batteries the package holds with this choice. */
+  count: number;
+  /** Estimated minutes for one set of batteries, or null when it cannot be estimated. */
+  minutesEach: number | null;
+  /** "flytid" or "kjøretid". */
+  timeWord: string;
+};
+
+/** Another battery that fits the same model, with what it changes compared with the package it belongs to. */
+export type BatteryOption = BatteryFacts & {
+  /** Package total with this battery, and the difference from the package it belongs to. */
+  total: number;
+  priceDelta: number;
+  minutesDelta: number | null;
+};
+
 export type AssistantCandidate = {
   id: string;
   vehicleId: string;
@@ -20,6 +41,12 @@ export type AssistantCandidate = {
   /** Batteries for the customer's requested count or time (FR-24). Missing when nothing was asked for. */
   batteryPlan?: BatteryPlan | null;
   evidence: string[];
+  /** The battery in this package, or null when it is in the box and Elefun documents no other (FR-02 in 007). */
+  batteryFacts?: BatteryFacts | null;
+  /** Elefun's own customer rating for the model, copied from elefun.no. Missing when Elefun has none (FR-04 in 007). */
+  rating?: { stars: number; count: number } | null;
+  /** Other batteries that fit this model, cheapest first (FR-02 in 007). */
+  batteryOptions?: BatteryOption[];
 };
 
 /** A finished package from the package consultant, stored on the server (FR-17). */

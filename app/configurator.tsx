@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CatalogProduct } from "@/lib/catalog-types";
 import { batteryReasons, controllerIdsFor, defaultControllerKey, evaluatePackage, isDemoBattery, packageLines, rules } from "@/lib/compatibility";
 import { readCart, writeCart, type SavedPackage } from "@/lib/cart";
-import { cleanName, discountFor, discountLine, fpvPackages, money, optionFacts, productHref, shortTitle, specsFor, tierPackages, type DefaultPackage } from "@/lib/store";
+import { EXPERIENCE_HELP, cleanName, discountFor, discountLine, fpvPackages, money, optionFacts, productHref, shortTitle, specsFor, tierPackages, type DefaultPackage } from "@/lib/store";
 import { driveTime, flightComparison, flightTime, formatMinutes } from "@/lib/flight-time";
 import FpvPackages from "@/components/fpv-packages";
 import FlightTimeBar from "@/components/flight-time-bar";
@@ -82,7 +82,7 @@ export default function Configurator({products}:{products:CatalogProduct[]}){
     <h1 id="pick-title">Finn modellen. Bygg pakken.</h1>
     <div className="pick-steps">
      <div className="pick-step pick-step-grow"><h2 className="step-label"><span className="step-num"><span className="sr-only">Steg </span>1</span>Velg type</h2><div className="segmented" role="tablist" aria-label="Produktkategori">{categories.map(([id,label])=><button role="tab" aria-selected={category===id} key={id} onClick={()=>pick(id)}>{label}</button>)}</div></div>
-     {category!=='fpv'&&<div className="pick-step"><h2 className="step-label"><span className="step-num"><span className="sr-only">Steg </span>2</span>Velg nivå</h2><div className="experience-toggle" role="group" aria-label="Erfaringsnivå"><button type="button" aria-pressed={experience==='beginner'} onClick={()=>setExperience('beginner')}>Nybegynner</button><button type="button" aria-pressed={experience==='experienced'} onClick={()=>setExperience('experienced')}>Erfaren</button></div></div>}
+     {category!=='fpv'&&<div className="pick-step"><h2 className="step-label"><span className="step-num"><span className="sr-only">Steg </span>2</span>Velg nivå</h2><div className="experience-toggle" role="group" aria-label="Erfaringsnivå"><button type="button" aria-pressed={experience==='beginner'} onClick={()=>setExperience('beginner')}>Nybegynner</button><button type="button" aria-pressed={experience==='experienced'} onClick={()=>setExperience('experienced')}>Erfaren</button></div><p className="experience-help">{EXPERIENCE_HELP[experience]}</p></div>}
     </div>
    </div>
   </section>

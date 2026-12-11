@@ -1,6 +1,7 @@
 import { loadCatalog } from "@/lib/catalog";
 import { findPackages } from "@/lib/package-candidates";
 import { buildConsultantPrompt, promptOptions } from "@/lib/package-prompt";
+import { reviewsFor } from "@/lib/reviews";
 import { batteryRequestOf, parseCustomer } from "@/lib/package-suggestions";
 import type { ConsultantResponse } from "@/lib/local-assistant-types";
 
@@ -39,11 +40,15 @@ export async function POST(request: Request) {
   }
 
   // The model only explains first place; the order and prices come from the server (FR-05 in 006).
-  const options = promptOptions(found.podium.slice(0, 1), products);
+  const podium = found.podium.map((candidate) => {
+    const reviews = reviewsFor(candidate.vehicleId);
+    return reviews ? { ...candidate, rating: { stars: reviews.stars, count: reviews.count } } : candidate;
+  });
+  const options = promptOptions(podium.slice(0, 1), products);
   return reply({
     status: "ok",
     customer,
-    candidates: found.podium,
+    candidates: podium,
     notice: found.notice,
     prompt: buildConsultantPrompt(customer, options),
     // The browser model is limited to exactly these ids by a JSON schema (FR-06).

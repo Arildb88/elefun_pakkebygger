@@ -239,3 +239,30 @@ test('«fly langt» gives the long range type, and the level steers the ranking 
   const expert=findPackages(products,{vehicleType:'car',subcategory:'',budget:20000,experience:'Erfaren'});
   for(const c of expert.podium)assert.ok(products.find(p=>p.id===c.vehicleId).tags.includes('experience:experienced'),c.vehicleName);
 });
+
+// --- 007: what a battery choice gives and costs ---
+const compare=load('lib/package-compare.ts',{});
+
+test('a model with several batteries lists the others with price and time differences (FR-02 in 007)',()=>{
+  const found=findPackages(products,{vehicleType:'fpv',subcategory:'',budget:50000,experience:'Erfaren'},{batteries:null,minutes:null});
+  const withOptions=makeCategoryCandidates(products,'car','').filter(c=>c.batteryOptions?.length);
+  assert.ok(withOptions.length>0,'some car has more than one battery');
+  for(const c of withOptions){
+    assert.ok(c.batteryFacts,c.id);
+    for(const o of c.batteryOptions){assert.notEqual(o.name,c.batteryFacts.name);assert.equal(o.priceDelta,o.total-c.total);
+      if(o.minutesDelta!==null)assert.ok(Number.isFinite(o.minutesDelta));
+      assert.ok(compare.optionPoints(o).length>0);}
+  }
+  assert.equal(found.status,'ok');
+});
+
+test('comparison with first place only states facts from the packages (FR-03 in 007)',()=>{
+  const found=findPackages(products,{vehicleType:'car',subcategory:'',budget:20000,experience:'Nybegynner'});
+  const [first,second]=found.podium;
+  assert.deepEqual(compare.compareWithFirst(first,first),[]);
+  const points=compare.compareWithFirst(second,first);
+  const price=points.find(p=>/dyrere|billigere/.test(p.text));
+  assert.ok(price);assert.match(price.text,new RegExp(String(Math.abs(second.total-first.total)).slice(-3)));
+  assert.ok(compare.BATTERY_EXPLAINER.length>=3);
+  assert.match(compare.batteryLine({name:'x',cells:3,capacityMah:5000,count:2,minutesEach:15,timeWord:'kjøretid'}),/3S 5000 mAh · 2 batterier · ca\. 15 min kjøretid per lading \(anslag\)/);
+});
